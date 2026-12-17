@@ -23,7 +23,8 @@
 - 🔁 **Tự bật lại sau khi khởi động lại máy** nếu bạn đã bật trước đó.
 - 🔔 **Tắt nhanh** từ thông báo hoặc từ nút trong app.
 - 🌐 **Dịch màn hình ngay**: bấm **Dịch màn hình ngay** trong app, **giữ lâu** nút nổi hoặc chọn **Dịch màn hình** ở thông báo — app mở Circle to Search qua Circlet rồi tự bấm nút **Dịch** trong Circle to Search (cần bật quyền Trợ năng cho app).
-- 🎨 **Giao diện tối** với thẻ trạng thái, trạng thái Circlet (đã cài/chưa cài, phiên bản), nút mở Circle to Search ngay và nút tải Circlet từ GitHub của tác giả.
+- 🎨 **Giao diện Material 3 (Material You)**: nền tông màu (tonal surface), thẻ bo tròn 28dp, nút pill, công tắc Material và tự lấy bảng màu động theo hình nền trên Android 12+ (fallback bảng màu xanh Material 3).
+- 🎚️ **Công tắc "Dịch ngay khi chạm nút nổi"**: bật = chạm nút nổi là dịch màn hình ngay; tắt = chạm nút nổi chỉ mở Circle to Search. Trạng thái được ghi nhớ và hiển thị ngay trong thẻ TRẠNG THÁI.
 - 🪶 **Nhẹ**: plain Java, không AndroidX/Kotlin, không quảng cáo, không analytics, không quyền Internet.
 
 ## Yêu cầu
@@ -59,7 +60,8 @@ App chỉ dùng quyền này khi bạn bấm dịch: tìm nút **Dịch** trong 
 
 | Thao tác | Kết quả |
 | --- | --- |
-| **Chạm** nút tròn 4 màu | Dịch màn hình ngay: gọi Circlet mở Circle to Search rồi tự bấm nút **Dịch** (nếu chưa bật Trợ năng: chỉ mở Circle to Search) |
+| **Chạm** nút tròn 4 màu (công tắc **Dịch ngay** đang bật) | Dịch màn hình ngay: gọi Circlet mở Circle to Search rồi tự bấm nút **Dịch** (nếu chưa bật Trợ năng: chỉ mở Circle to Search) |
+| **Chạm** nút tròn 4 màu (công tắc **Dịch ngay** đang tắt) | Chỉ mở Circle to Search qua Circlet |
 | **Giữ lâu** nút tròn | Cũng là dịch màn hình ngay |
 | **Giữ & kéo** nút | Di chuyển nút đến bất kỳ đâu |
 | **Thả gần mép trái/phải** | Nút bám cạnh trái/phải, lưu vị trí |

@@ -34,6 +34,7 @@ public class FloatingService extends Service {
     public static final String ACTION_TRANSLATE = "com.bkggds.circlefloat.TRANSLATE";
     public static final String PREFS = "float_prefs";
     public static final String KEY_ENABLED = "enabled";
+    public static final String KEY_TAP_TRANSLATE = "tap_translate";
     public static final String KEY_X = "x";
     public static final String KEY_Y = "y";
 
@@ -86,10 +87,15 @@ public class FloatingService extends Service {
         PendingIntent transPi = PendingIntent.getService(this, 2, trans,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
+        boolean tapTranslate = getSharedPreferences(PREFS, MODE_PRIVATE)
+                .getBoolean(KEY_TAP_TRANSLATE, true);
+        String notifText = tapTranslate
+                ? "Chạm nút nổi để dịch màn hình ngay"
+                : "Chạm nút nổi để mở Circle to Search";
         Notification.Builder b = new Notification.Builder(this, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_menu_search)
                 .setContentTitle("Nút nổi Circlet")
-                .setContentText("Chạm nút nổi để dịch màn hình ngay")
+                .setContentText(notifText)
                 .setContentIntent(openPi)
                 .setOngoing(true)
                 .addAction(new Notification.Action.Builder(
@@ -239,15 +245,17 @@ public class FloatingService extends Service {
 
     private void trigger() {
         vibrate();
-        if (ScreenTranslator.isAccessibilityEnabled(this)) {
+        boolean tapTranslate = getSharedPreferences(PREFS, MODE_PRIVATE)
+                .getBoolean(KEY_TAP_TRANSLATE, true);
+        if (tapTranslate && ScreenTranslator.isAccessibilityEnabled(this)) {
             ScreenTranslator.translateNow(this);
             return;
         }
-        // Accessibility is off: still open Circle to Search so the button stays useful.
+        // "Translate on tap" is off or accessibility is missing: open Circle to Search.
         if (!ScreenTranslator.launchCirclet(this)) {
             Toast.makeText(this, "Chưa tìm thấy Circlet trên máy. Hãy cài Circlet trước.",
                     Toast.LENGTH_SHORT).show();
-        } else if (System.currentTimeMillis() - lastTransHint > 60000L) {
+        } else if (tapTranslate && System.currentTimeMillis() - lastTransHint > 60000L) {
             lastTransHint = System.currentTimeMillis();
             Toast.makeText(this,
                     "Bật quyền Trợ năng cho Nút nổi Circlet để chạm là dịch ngay",
