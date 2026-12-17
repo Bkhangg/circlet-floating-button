@@ -122,6 +122,7 @@ public class FloatingService extends Service {
         String action = intent != null ? intent.getAction() : null;
         if (ACTION_HIDE.equals(action)) {
             getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_ENABLED, false).apply();
+            ScreenTranslator.setAutoPage(this, false);
             stopSelf();
             CircleTileService.refresh(this);
             return START_NOT_STICKY;

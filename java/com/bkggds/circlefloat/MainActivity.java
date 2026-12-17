@@ -1409,6 +1409,7 @@ public class MainActivity extends Activity {
         if ((prefs.getBoolean(FloatingService.KEY_ENABLED, false) && can)
                 || FloatingService.running) {
             prefs.edit().putBoolean(FloatingService.KEY_ENABLED, false).apply();
+            ScreenTranslator.setAutoPage(this, false);
             try {
                 startService(new Intent(this, FloatingService.class)
                         .setAction(FloatingService.ACTION_HIDE));
@@ -1650,6 +1651,7 @@ public class MainActivity extends Activity {
         }
         if (!can && FloatingService.running) {
             prefs.edit().putBoolean(FloatingService.KEY_ENABLED, false).apply();
+            ScreenTranslator.setAutoPage(this, false);
             try {
                 startService(new Intent(this, FloatingService.class)
                         .setAction(FloatingService.ACTION_HIDE));

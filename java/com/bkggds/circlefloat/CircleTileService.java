@@ -74,6 +74,8 @@ public class CircleTileService extends TileService {
 
         if (currentlyOn) {
             sp.edit().putBoolean(FloatingService.KEY_ENABLED, false).apply();
+            // Turning the floating button off also stops reading mode (pages & manga).
+            ScreenTranslator.setAutoPage(this, false);
             try {
                 startService(new Intent(this, FloatingService.class)
                         .setAction(FloatingService.ACTION_HIDE));

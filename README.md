@@ -37,8 +37,8 @@ This app **does not need Circlet**: it triggers Google's Circle to Search direct
 - ❤️ **Credit footer**: “Build with ❤️ by BKggDs” centered at the bottom of every screen.
 - 📳 **Light vibration** when you tap the button.
 - 🔁 **Restores itself after a restart** if it was on before.
-- 🔔 **Turn off quickly** from the notification, from the button in the app, or from the **Quick Settings tile**.
-- ⚡ **Quick Settings tile "Circlet Floating Button"**: pull down the notification shade → edit tiles → add the tile to toggle the floating button from Quick Settings; the tile lights up while the button is on.
+- 🔔 **Turn off quickly** from the notification, from the button in the app, or from the **Quick Settings tile** — turning the floating button off also turns off reading mode (pages & manga).
+- ⚡ **Quick Settings tile "Circlet Floating Button"**: pull down the notification shade → edit tiles → add the tile to toggle the floating button from Quick Settings; the tile lights up while the button is on. Turning it off also switches off **Auto-translate pages & manga**.
 - 🖊️ **Translate screen now**: tap **Translate screen now** in the app, **long-press** the floating button or choose **Translate screen** in the notification — the app opens Circle to Search and taps the **Translate** chip for you (requires Accessibility permission for the app).
 - 🎨 **Material 3 (Material You) UI**: tonal surfaces, rounded cards, pill buttons, iOS-style switches, a compact app bar and dynamic colours from the wallpaper on Android 12+ (light or dark palette; falls back to the Material 3 baseline palette).
 - ☰ **Sidebar menu**: the **Overview** page keeps only status and main actions (turn the floating button on/off, open Circle to Search, translate the screen); the guide, permissions & privacy, credits and license live on their own pages in the hamburger menu, along with the **Settings** page for language and appearance.
@@ -105,7 +105,7 @@ Open **☰ → Settings / Cài đặt → Appearance / Giao diện**:
 | Flip the iOS-style switch in the app | Turns the floating button, "Translate right on tap" or reading mode on/off |
 | **Auto-translate pages & manga** | Turn it on, scroll or tap to a new page in a reading app, then stop; the page is translated automatically (needs Accessibility) |
 | **Back** button / gesture | Closes the app in one press from any page |
-| **Toggle** from Quick Settings | Pull down the notification shade → tap the **Circlet Floating Button** tile |
+| **Toggle** from Quick Settings | Pull down the notification shade → tap the **Circlet Floating Button** tile; turning it off also turns off reading mode |
 | **Turn off** in the app | Open the app → tap **Turn off floating button** |
 | **Turn off** from the notification | Pull down the notification → tap **Turn off** |
 | **Translate** from the notification | Pull down the notification → tap **Translate screen** |
@@ -136,7 +136,7 @@ Open **☰ → Settings / Cài đặt → Appearance / Giao diện**:
 ## How it works
 
 - `FloatingService` is a `specialUse` foreground service that adds `BubbleView` to `WindowManager` with `TYPE_APPLICATION_OVERLAY`.
-- `CircleTileService` is the Quick Settings tile (`TileService`): tap to toggle the floating button and refresh its state (if overlay permission is missing it opens the app to grant it).
+- `CircleTileService` is the Quick Settings tile (`TileService`): tap to toggle the floating button and refresh its state (if overlay permission is missing it opens the app to grant it); turning it off also disables reading mode (`ScreenTranslator.setAutoPage(false)`).
 - `BubbleView` draws the glossy white disc, soft shadow, rounded four-colour ring and the expanding coloured ripple shown when a search starts, all with `Canvas`.
 - `CircleSearchTrigger` calls `IVoiceInteractionManagerService.showSessionFromSession(null, bundle, 7)` directly (Android 14+ adds `"hyperOS_home"`) with `omni.entry_point = 1`, retrying up to 3 times; only if that still fails and Circlet is installed does it fall back to Circlet.
 - `ScreenTranslator` groups opening Circle to Search and the **Translate screen** flow: if Accessibility is enabled it tells `TranslateService` to wait for the **Translate** chip in Google's window.
@@ -239,8 +239,8 @@ App **độc lập, không cần cài Circlet**: app tự gọi thẳng Circle t
 - ❤️ **Dòng ghi công**: “Build with ❤️ by BKggDs” căn giữa ở dưới màn hình mọi trang.
 - 📳 **Rung nhẹ** khi chạm nút.
 - 🔁 **Tự bật lại sau khi khởi động lại máy** nếu bạn đã bật trước đó.
-- 🔔 **Tắt nhanh** từ thông báo, từ nút trong app hoặc từ **ô Quick Settings**.
-- ⚡ **Ô Quick Settings "Nút nổi Circlet"**: kéo thanh thông báo xuống → **sửa ô** → thêm ô vào bảng để bật/tắt nút nổi ngay từ bảng điều khiển nhanh; trạng thái ô sáng lên khi nút nổi đang bật.
+- 🔔 **Tắt nhanh** từ thông báo, từ nút trong app hoặc từ **ô Quick Settings** — tắt nút nổi cũng tắt luôn chế độ đọc (trang & manga).
+- ⚡ **Ô Quick Settings "Nút nổi Circlet"**: kéo thanh thông báo xuống → **sửa ô** → thêm ô vào bảng để bật/tắt nút nổi ngay từ bảng điều khiển nhanh; trạng thái ô sáng lên khi nút nổi đang bật. Tắt ô này cũng tắt luôn **Tự dịch trang & manga**.
 - 🖊️ **Dịch màn hình ngay**: bấm **Dịch màn hình ngay** trong app, **giữ lâu** nút nổi hoặc chọn **Dịch màn hình** ở thông báo — app mở thẳng Circle to Search rồi tự bấm nút **Dịch** (cần bật quyền Trợ năng cho app).
 - 🎨 **Giao diện Material 3 (Material You)**: nền tông màu (tonal surface), thẻ bo tròn, nút pill, công tắc kiểu iOS, thanh tiêu đề gọn nhẹ và tự lấy bảng màu động theo hình nền trên Android 12+ (bảng màu sáng/tối; fallback bảng màu Material 3 cơ bản).
 - ☰ **Menu sidebar**: trang **Tổng quan** chỉ còn trạng thái và thao tác chính (bật/tắt nút nổi, mở Circle to Search, dịch màn hình); hướng dẫn sử dụng, quyền & quyền riêng tư, ghi công và giấy phép được gom vào các trang riêng trong menu hamburger, cùng trang **Cài đặt** để chọn ngôn ngữ và giao diện.
@@ -307,7 +307,7 @@ Mở **☰ → Cài đặt → Giao diện**:
 | Gạt công tắc kiểu iOS trong app | Bật/tắt nút nổi, "Dịch ngay khi chạm" hoặc chế độ đọc |
 | **Tự dịch trang & manga** | Bật lên, cuộn hoặc chạm sang trang mới trong app đọc rồi ngừng lại; trang được dịch tự động (cần quyền Trợ năng) |
 | Nút/gesture **Back** | Đóng app ngay chỉ với một lần bấm ở bất kỳ trang nào |
-| **Bật/tắt** từ Quick Settings | Kéo thanh thông báo → bấm ô **Nút nổi Circlet** |
+| **Bật/tắt** từ Quick Settings | Kéo thanh thông báo → bấm ô **Nút nổi Circlet**; tắt ô này cũng tắt chế độ đọc |
 | **Tắt** trong app | Mở app → bấm **Tắt nút nổi** |
 | **Tắt** từ thông báo | Kéo thông báo → bấm **Tắt nút nổi** |
 | **Dịch** từ thông báo | Kéo thông báo → bấm **Dịch màn hình** |
@@ -338,7 +338,7 @@ Mở **☰ → Cài đặt → Giao diện**:
 ## Cách hoạt động
 
 - `FloatingService` là foreground service loại `specialUse`, thêm `BubbleView` vào `WindowManager` với `TYPE_APPLICATION_OVERLAY`.
-- `CircleTileService` là Quick Settings tile (`TileService`): bấm để bật/tắt nút nổi, tự cập nhật trạng thái sau mỗi lần bật/tắt (nếu thiếu quyền hiển thị trên ứng dụng khác thì mở app để cấp quyền).
+- `CircleTileService` là Quick Settings tile (`TileService`): bấm để bật/tắt nút nổi, tự cập nhật trạng thái sau mỗi lần bật/tắt (nếu thiếu quyền hiển thị trên ứng dụng khác thì mở app để cấp quyền); tắt nút nổi cũng tắt chế độ đọc (`ScreenTranslator.setAutoPage(false)`).
 - `BubbleView` tự vẽ đĩa trắng bóng, bóng đổ mềm, vòng 4 màu bo tròn và hiệu ứng vòng tròn 4 màu lan rộng mỗi khi bắt đầu tìm kiếm, tất cả bằng `Canvas`.
 - `CircleSearchTrigger` gọi thẳng `IVoiceInteractionManagerService.showSessionFromSession(null, bundle, 7)` (Android 14+ thêm tham số `"hyperOS_home"`) với `omni.entry_point = 1`, thử lại tối đa 3 lần; nếu vẫn thất bại và máy có Circlet thì mới mở Circlet dự phòng.
 - `ScreenTranslator` gom phần mở Circle to Search và luồng **Dịch màn hình**: nếu quyền Trợ năng đã bật, nó báo `TranslateService` chờ nút **Dịch** trong cửa sổ Google.
