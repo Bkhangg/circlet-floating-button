@@ -2,6 +2,7 @@ package com.bkggds.circlefloat;
 
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.GestureDescription;
+import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Path;
 import android.graphics.Rect;
@@ -39,6 +40,11 @@ public class TranslateService extends AccessibilityService {
 
     private Handler handler;
     private Runnable pollTask;
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase));
+    }
 
     @Override
     protected void onServiceConnected() {
@@ -89,7 +95,7 @@ public class TranslateService extends AccessibilityService {
                 if (tryClickTranslate()) {
                     done = true;
                     vibrate();
-                    toast("Đang dịch màn hình…");
+                    toast(getString(R.string.toast_translating));
                     return;
                 }
                 if (SystemClock.uptimeMillis() < deadline) {
@@ -97,7 +103,7 @@ public class TranslateService extends AccessibilityService {
                     handler.postDelayed(this, attempt < 8 ? 250L : 400L);
                 } else {
                     done = true;
-                    toast("Không thấy nút \"Dịch\". Hãy bấm \"Dịch\" trong Circle to Search.");
+                    toast(getString(R.string.toast_translate_not_found));
                 }
             }
         };

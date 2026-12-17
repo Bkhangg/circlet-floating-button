@@ -5,6 +5,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
@@ -59,6 +60,11 @@ public class FloatingService extends Service {
     private long lastTransHint;
 
     @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase));
+    }
+
+    @Override
     public void onCreate() {
         super.onCreate();
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
@@ -68,9 +74,10 @@ public class FloatingService extends Service {
     }
 
     private void createChannel() {
-        NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "Nút nổi",
+        NotificationChannel ch = new NotificationChannel(CHANNEL_ID,
+                getString(R.string.notif_channel_name),
                 NotificationManager.IMPORTANCE_LOW);
-        ch.setDescription("Nút nổi dịch màn hình nhanh qua Circle to Search");
+        ch.setDescription(getString(R.string.notif_channel_desc));
         ch.setShowBadge(false);
         NotificationManager nm = getSystemService(NotificationManager.class);
         if (nm != null) nm.createNotificationChannel(ch);
@@ -89,19 +96,19 @@ public class FloatingService extends Service {
 
         boolean tapTranslate = getSharedPreferences(PREFS, MODE_PRIVATE)
                 .getBoolean(KEY_TAP_TRANSLATE, true);
-        String notifText = tapTranslate
-                ? "Chạm nút nổi để dịch màn hình ngay"
-                : "Chạm nút nổi để mở Circle to Search";
+        String notifText = getString(tapTranslate
+                ? R.string.notif_text_translate
+                : R.string.notif_text_open);
         Notification.Builder b = new Notification.Builder(this, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_menu_search)
-                .setContentTitle("Nút nổi Circlet")
+                .setContentTitle(getString(R.string.app_name))
                 .setContentText(notifText)
                 .setContentIntent(openPi)
                 .setOngoing(true)
                 .addAction(new Notification.Action.Builder(
-                        android.R.drawable.ic_menu_edit, "Dịch màn hình", transPi).build())
+                        android.R.drawable.ic_menu_edit, getString(R.string.notif_action_translate), transPi).build())
                 .addAction(new Notification.Action.Builder(
-                        android.R.drawable.ic_menu_close_clear_cancel, "Tắt nút nổi", hidePi).build());
+                        android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.notif_action_hide), hidePi).build());
         Notification n = b.build();
         if (Build.VERSION.SDK_INT >= 34) {
             startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
@@ -225,7 +232,7 @@ public class FloatingService extends Service {
         try {
             wm.addView(bubble, lp);
         } catch (Exception e) {
-            Toast.makeText(this, "Không mở được nút nổi (thiếu quyền hiển thị trên ứng dụng khác)",
+            Toast.makeText(this, getString(R.string.toast_no_overlay),
                     Toast.LENGTH_LONG).show();
             stopSelf();
         }
@@ -258,8 +265,7 @@ public class FloatingService extends Service {
         ScreenTranslator.openCircleSearch(this);
         if (tapTranslate && System.currentTimeMillis() - lastTransHint > 60000L) {
             lastTransHint = System.currentTimeMillis();
-            Toast.makeText(this,
-                    "Bật quyền Trợ năng cho Nút nổi Circlet để chạm là dịch ngay",
+            Toast.makeText(this, getString(R.string.toast_enable_acc_hint),
                     Toast.LENGTH_SHORT).show();
         }
     }

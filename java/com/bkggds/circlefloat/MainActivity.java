@@ -3,6 +3,7 @@ package com.bkggds.circlefloat;
 import android.Manifest;
 import android.app.Activity;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
@@ -40,12 +41,14 @@ import java.util.List;
 
 /**
  * Control screen styled with Material 3 (Material You): tonal surfaces,
- * dynamic colour on Android 12+, a navigation sidebar that holds the guide,
- * permissions and about pages, plus the "translate on tap" switch.
+ * dynamic colour on Android 12+, a navigation sidebar that holds settings,
+ * the guide, privacy and about pages, plus the "translate on tap" switch.
+ * Supports English and Vietnamese with an in-app language selector.
  */
 public class MainActivity extends Activity {
     private static final String PROJECT_URL = "https://github.com/Bkhangg/circlet-floating-button";
     private static final String RELEASES_URL = PROJECT_URL + "/releases/latest";
+    private static final String STATE_PAGE = "current_page";
 
     // --- Material 3 colour roles (dark tonal scheme, dynamic when available) ---
     private int cSurface, cSurfaceLow, cSurfaceContainer, cSurfaceHigh, cSurfaceHighest;
@@ -72,13 +75,19 @@ public class MainActivity extends Activity {
     private ScrollView scroll;
     private LinearLayout topBar;
     private TextView topTitle;
-    private int insetTop, insetBottom, insetLeft, insetRight;
-    private TextView navOverview, navGuide, navPrivacy, navAbout;
+    private TextView navOverview, navSettings, navGuide, navPrivacy, navAbout;
+    private LinearLayout[] langRows = new LinearLayout[3];
+    private TextView[] langPills = new TextView[3];
     private boolean drawerOpen;
     private int currentPage = 0;
 
     private int dp(float v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase));
     }
 
     // ---------- Material 3 palette ----------
@@ -493,7 +502,7 @@ public class MainActivity extends Activity {
         topBar.setPadding(dp(12), dp(8), dp(16), dp(8));
 
         MenuIconView menuBtn = new MenuIconView();
-        menuBtn.setContentDescription("Mở menu");
+        menuBtn.setContentDescription(getString(R.string.menu_open));
         menuBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -502,7 +511,7 @@ public class MainActivity extends Activity {
         });
         topBar.addView(menuBtn, new LinearLayout.LayoutParams(dp(44), dp(44)));
 
-        topTitle = label("Tổng quan", 22, cOnSurface, true);
+        topTitle = label(getString(R.string.page_overview), 22, cOnSurface, true);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         tlp.leftMargin = dp(12);
@@ -576,16 +585,19 @@ public class MainActivity extends Activity {
         });
 
         setContentView(rootFrame);
-        selectPage(0, false);
+        int startPage = saved != null ? saved.getInt(STATE_PAGE, 0) : 0;
+        selectPage(Math.max(0, Math.min(4, startPage)), false);
         rootFrame.requestApplyInsets();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(STATE_PAGE, currentPage);
     }
 
     /** Place the app bar, page area and drawer clear of the status/navigation bars. */
     private void applyInsets(int top, int bottom, int left, int right) {
-        insetTop = top;
-        insetBottom = bottom;
-        insetLeft = left;
-        insetRight = right;
         if (topBar != null) {
             topBar.setPadding(dp(12) + left, dp(8) + top, dp(16) + right, dp(8));
         }
@@ -623,17 +635,18 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         hlp.leftMargin = dp(14);
-        hcol.addView(label("Nút nổi Circlet", 19, cOnSurface, true));
-        TextView ver = label("v" + versionName() + " · Material You", 12.5f, cOnSurfaceVariant, false);
+        hcol.addView(label(getString(R.string.app_name), 19, cOnSurface, true));
+        TextView ver = label(getString(R.string.drawer_version_fmt, versionName()),
+                12.5f, cOnSurfaceVariant, false);
         ver.setPadding(0, dp(2), 0, 0);
         hcol.addView(ver);
         header.addView(hcol, hlp);
         d.addView(header, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        d.addView(drawerLabel("MENU"), lp(LinearLayout.LayoutParams.MATCH_PARENT,
+        d.addView(drawerLabel(getString(R.string.drawer_section_menu)), lp(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT, dp(10), dp(22), 0, dp(6)));
-        navOverview = navItem("Tổng quan");
+        navOverview = navItem(getString(R.string.page_overview));
         navOverview.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -643,39 +656,49 @@ public class MainActivity extends Activity {
         d.addView(navOverview);
         d.addView(drawerGap(dp(4)));
 
-        d.addView(drawerLabel("THÔNG TIN"));
-        navGuide = navItem("Hướng dẫn sử dụng");
-        navGuide.setOnClickListener(new View.OnClickListener() {
+        navSettings = navItem(getString(R.string.page_settings));
+        navSettings.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 selectPageAndClose(1);
             }
         });
-        d.addView(navGuide);
-        d.addView(drawerGap(dp(4)));
+        d.addView(navSettings);
+        d.addView(drawerGap(dp(12)));
 
-        navPrivacy = navItem("Quyền & quyền riêng tư");
-        navPrivacy.setOnClickListener(new View.OnClickListener() {
+        d.addView(drawerLabel(getString(R.string.drawer_section_info)));
+        navGuide = navItem(getString(R.string.page_guide));
+        navGuide.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 selectPageAndClose(2);
             }
         });
-        d.addView(navPrivacy);
+        d.addView(navGuide);
         d.addView(drawerGap(dp(4)));
 
-        navAbout = navItem("Về ứng dụng");
-        navAbout.setOnClickListener(new View.OnClickListener() {
+        navPrivacy = navItem(getString(R.string.page_privacy));
+        navPrivacy.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 selectPageAndClose(3);
+            }
+        });
+        d.addView(navPrivacy);
+        d.addView(drawerGap(dp(4)));
+
+        navAbout = navItem(getString(R.string.page_about));
+        navAbout.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                selectPageAndClose(4);
             }
         });
         d.addView(navAbout);
 
         View spacer = new View(this);
         d.addView(spacer, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-        TextView foot = label("Không quảng cáo · Không quyền Internet\nKhông thu thập dữ liệu", 11.5f, cOnSurfaceVariant, false);
+        TextView foot = label(getString(R.string.drawer_footer), 11.5f, cOnSurfaceVariant, false);
         foot.setGravity(Gravity.CENTER);
         foot.setLineSpacing(dp(2), 1f);
         d.addView(foot, new LinearLayout.LayoutParams(
@@ -734,23 +757,33 @@ public class MainActivity extends Activity {
 
     private void selectPage(int page, boolean animate) {
         currentPage = page;
-        String[] titles = {"Tổng quan", "Hướng dẫn sử dụng", "Quyền & quyền riêng tư", "Về ứng dụng"};
+        String[] titles = {
+                getString(R.string.page_overview),
+                getString(R.string.page_settings),
+                getString(R.string.page_guide),
+                getString(R.string.page_privacy),
+                getString(R.string.page_about)
+        };
         topTitle.setText(titles[Math.max(0, Math.min(titles.length - 1, page))]);
         styleNav(navOverview, page == 0);
-        styleNav(navGuide, page == 1);
-        styleNav(navPrivacy, page == 2);
-        styleNav(navAbout, page == 3);
+        styleNav(navSettings, page == 1);
+        styleNav(navGuide, page == 2);
+        styleNav(navPrivacy, page == 3);
+        styleNav(navAbout, page == 4);
 
         permPill = statePill = assistantPill = transPill = null;
         stateSubtitle = tapModeSubtitle = null;
         toggleBtn = transBtn = null;
         circletActions = null;
         tapTranslateSwitch = null;
+        langRows[0] = langRows[1] = langRows[2] = null;
+        langPills[0] = langPills[1] = langPills[2] = null;
 
         pageContainer.removeAllViews();
         if (page == 0) buildOverview();
-        else if (page == 1) buildGuide();
-        else if (page == 2) buildPrivacy();
+        else if (page == 1) buildSettings();
+        else if (page == 2) buildGuide();
+        else if (page == 3) buildPrivacy();
         else buildAbout();
 
         if (scroll != null) scroll.scrollTo(0, 0);
@@ -764,7 +797,7 @@ public class MainActivity extends Activity {
         LinearLayout floatCard = card();
         pageContainer.addView(floatCard, lp(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 0, dp(4), 0, 0));
-        floatCard.addView(sectionTitle("NÚT NỔI"));
+        floatCard.addView(sectionTitle(getString(R.string.overview_section_float)));
 
         LinearLayout headRow = new LinearLayout(this);
         headRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -772,19 +805,19 @@ public class MainActivity extends Activity {
 
         LinearLayout headCol = new LinearLayout(this);
         headCol.setOrientation(LinearLayout.VERTICAL);
-        headCol.addView(label("Nút nổi trên màn hình", 16, cOnSurface, true));
-        stateSubtitle = label("Chạm nút để dịch màn hình ngay", 13, cOnSurfaceVariant, false);
+        headCol.addView(label(getString(R.string.overview_float_title), 16, cOnSurface, true));
+        stateSubtitle = label(getString(R.string.tap_subtitle_state_translate), 13, cOnSurfaceVariant, false);
         stateSubtitle.setLineSpacing(dp(2), 1f);
         stateSubtitle.setPadding(0, dp(3), dp(10), 0);
         headCol.addView(stateSubtitle);
         headRow.addView(headCol, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        statePill = pill("Đang tắt");
+        statePill = pill(getString(R.string.overview_state_off));
         headRow.addView(statePill);
         floatCard.addView(headRow);
 
-        toggleBtn = makeButton("Bật nút nổi", BTN_FILLED);
+        toggleBtn = makeButton(getString(R.string.btn_turn_on), BTN_FILLED);
         toggleBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -797,22 +830,22 @@ public class MainActivity extends Activity {
         floatCard.addView(divider(), lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(1),
                 0, dp(16), 0, dp(12)));
 
-        permPill = pill("Chưa cấp");
-        floatCard.addView(statusRow("Hiển thị trên ứng dụng khác", permPill));
+        permPill = pill(getString(R.string.pill_not_granted));
+        floatCard.addView(statusRow(getString(R.string.perm_overlay), permPill));
 
         // 2) Tap behaviour + translate
         LinearLayout tapCard = card();
         pageContainer.addView(tapCard, lp(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 0, dp(12), 0, 0));
-        tapCard.addView(sectionTitle("CHẠM NÚT NỔI"));
+        tapCard.addView(sectionTitle(getString(R.string.overview_section_tap)));
 
         LinearLayout swRow = new LinearLayout(this);
         swRow.setOrientation(LinearLayout.HORIZONTAL);
         swRow.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout swCol = new LinearLayout(this);
         swCol.setOrientation(LinearLayout.VERTICAL);
-        swCol.addView(label("Dịch ngay khi chạm", 16, cOnSurface, true));
-        tapModeSubtitle = label("Tự bấm \"Dịch\" trong Circle to Search", 13, cOnSurfaceVariant, false);
+        swCol.addView(label(getString(R.string.tap_switch_title), 16, cOnSurface, true));
+        tapModeSubtitle = label(getString(R.string.tap_sub_auto), 13, cOnSurfaceVariant, false);
         tapModeSubtitle.setLineSpacing(dp(2), 1f);
         tapModeSubtitle.setPadding(0, dp(3), dp(12), 0);
         swCol.addView(tapModeSubtitle);
@@ -828,10 +861,10 @@ public class MainActivity extends Activity {
         tapCard.addView(divider(), lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(1),
                 0, dp(14), 0, dp(12)));
 
-        transPill = pill("Chưa bật");
-        tapCard.addView(statusRow("Quyền Trợ năng", transPill));
+        transPill = pill(getString(R.string.pill_disabled));
+        tapCard.addView(statusRow(getString(R.string.perm_accessibility), transPill));
 
-        transBtn = makeButton("Dịch màn hình ngay", BTN_TONAL);
+        transBtn = makeButton(getString(R.string.btn_translate_now), BTN_TONAL);
         transBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -845,10 +878,10 @@ public class MainActivity extends Activity {
         LinearLayout circletCard = card();
         pageContainer.addView(circletCard, lp(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 0, dp(12), 0, 0));
-        circletCard.addView(sectionTitle("CIRCLE TO SEARCH"));
+        circletCard.addView(sectionTitle(getString(R.string.overview_section_circle)));
 
-        assistantPill = pill("Đang kiểm tra");
-        circletCard.addView(statusRow("Trợ lý mặc định", assistantPill));
+        assistantPill = pill(getString(R.string.assistant_checking));
+        circletCard.addView(statusRow(getString(R.string.assistant_row), assistantPill));
 
         circletActions = new LinearLayout(this);
         circletActions.setOrientation(LinearLayout.VERTICAL);
@@ -857,98 +890,162 @@ public class MainActivity extends Activity {
         calp.topMargin = dp(14);
         circletCard.addView(circletActions, calp);
 
-        TextView hint = label("Mở ☰ để xem hướng dẫn, quyền riêng tư và về ứng dụng", 12, cOnSurfaceVariant, false);
+        TextView hint = label(getString(R.string.overview_hint), 12, cOnSurfaceVariant, false);
         hint.setGravity(Gravity.CENTER);
         hint.setPadding(0, dp(16), 0, 0);
         pageContainer.addView(hint);
     }
 
+    private LinearLayout makeLanguageRow(final String lang, String title, String subtitle) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(14), dp(12), dp(14), dp(12));
+
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.addView(label(title, 15.5f, cOnSurface, true));
+        TextView sub = label(subtitle, 12.5f, cOnSurfaceVariant, false);
+        sub.setLineSpacing(dp(1.5f), 1f);
+        sub.setPadding(0, dp(2), dp(10), 0);
+        col.addView(sub);
+        row.addView(col, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView pill = pill(getString(R.string.lang_selected));
+        row.addView(pill);
+
+        row.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                onLanguageSelected(lang);
+            }
+        });
+
+        int idx = LocaleHelper.LANG_SYSTEM.equals(lang) ? 0
+                : (LocaleHelper.LANG_VI.equals(lang) ? 1 : 2);
+        langRows[idx] = row;
+        langPills[idx] = pill;
+        return row;
+    }
+
+    private void buildSettings() {
+        LinearLayout langCard = card();
+        pageContainer.addView(langCard, lp(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 0, dp(4), 0, 0));
+        langCard.addView(sectionTitle(getString(R.string.settings_section_language)));
+
+        langCard.addView(makeLanguageRow(LocaleHelper.LANG_SYSTEM,
+                getString(R.string.lang_system_title), getString(R.string.lang_system_sub)));
+        langCard.addView(divider(), lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(1), 0, dp(4), 0, dp(4)));
+        langCard.addView(makeLanguageRow(LocaleHelper.LANG_VI,
+                getString(R.string.lang_vi_title), getString(R.string.lang_vi_sub)));
+        langCard.addView(divider(), lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(1), 0, dp(4), 0, dp(4)));
+        langCard.addView(makeLanguageRow(LocaleHelper.LANG_EN,
+                getString(R.string.lang_en_title), getString(R.string.lang_en_sub)));
+
+        TextView note = label(getString(R.string.settings_lang_note), 13, cOnSurfaceVariant, false);
+        note.setLineSpacing(dp(2.5f), 1f);
+        note.setPadding(dp(6), dp(14), dp(6), 0);
+        pageContainer.addView(note);
+    }
+
+    private void onLanguageSelected(String lang) {
+        if (lang.equals(LocaleHelper.getLanguage(this))) return;
+        LocaleHelper.setLanguage(this, lang);
+        CircleTileService.refresh(this);
+        recreate();
+    }
+
+    private void refreshSettings() {
+        String current = LocaleHelper.getLanguage(this);
+        String[] langs = {LocaleHelper.LANG_SYSTEM, LocaleHelper.LANG_VI, LocaleHelper.LANG_EN};
+        for (int i = 0; i < 3; i++) {
+            LinearLayout row = langRows[i];
+            TextView pill = langPills[i];
+            if (row == null || pill == null) continue;
+            boolean selected = langs[i].equals(current);
+            GradientDrawable content = selected ? roundBg(cSecondaryContainer, 20f, 0f, 0) : null;
+            row.setBackground(new RippleDrawable(
+                    ColorStateList.valueOf(alpha(cOnSurface, 0.08f)), content, null));
+            if (selected) {
+                pill.setVisibility(View.VISIBLE);
+                pill.setText(getString(R.string.lang_selected));
+                stylePill(pill, cPrimaryContainer, cOnPrimaryContainer);
+            } else {
+                pill.setVisibility(View.GONE);
+            }
+        }
+    }
+
     private void buildGuide() {
         LinearLayout guide = card();
         pageContainer.addView(guide, lp(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 0, dp(8), 0, 0));
-        guide.addView(sectionTitle("HƯỚNG DẪN SỬ DỤNG"));
-        guide.addView(stepRow("1", "Bật nút nổi",
-                "Bấm \"Bật nút nổi\" và cấp quyền \"Hiển thị trên ứng dụng khác\" khi được hỏi. "
-                        + "Có thể bật/tắt nhanh bằng ô \"Nút nổi Circlet\" trong bảng Quick Settings."));
-        guide.addView(stepRow("2", "Đặt Google làm trợ lý mặc định",
-                "Không cần cài Circlet. Nếu app báo chưa đặt Google, vào Cài đặt → Ứng dụng → "
-                        + "Trợ lý mặc định → Google."));
-        guide.addView(stepRow("3", "Chạm để dịch màn hình ngay",
-                "Khi đã bật quyền Trợ năng: chạm nút nổi là Circle to Search mở ra và tự bấm nút \"Dịch\". "
-                        + "Tắt bằng nút ở thông báo hoặc nút trong app."));
-        guide.addView(stepRow("4", "Kéo và bám cạnh",
-                "Giữ và kéo nút tròn 4 màu đến chỗ muốn đặt; thả gần mép trái hoặc phải để bám cạnh. "
-                        + "Vị trí được ghi nhớ, nút tự bật lại sau khi khởi động lại máy."));
-        guide.addView(stepRow("5", "Tự bấm Dịch",
-                "Bấm \"Dịch màn hình ngay\" trong app, giữ lâu nút nổi hoặc chọn \"Dịch màn hình\" ở thông báo "
-                        + "để mở Circle to Search và tự bấm nút \"Dịch\"."));
+                LinearLayout.LayoutParams.WRAP_CONTENT, 0, dp(4), 0, 0));
+        guide.addView(sectionTitle(getString(R.string.guide_section)));
+        guide.addView(stepRow("1", getString(R.string.guide_step1_title), getString(R.string.guide_step1_body)));
+        guide.addView(stepRow("2", getString(R.string.guide_step2_title), getString(R.string.guide_step2_body)));
+        guide.addView(stepRow("3", getString(R.string.guide_step3_title), getString(R.string.guide_step3_body)));
+        guide.addView(stepRow("4", getString(R.string.guide_step4_title), getString(R.string.guide_step4_body)));
+        guide.addView(stepRow("5", getString(R.string.guide_step5_title), getString(R.string.guide_step5_body)));
 
         LinearLayout tips = card();
         pageContainer.addView(tips, lp(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 0, dp(14), 0, 0));
-        tips.addView(sectionTitle("MẸO HAY"));
-        tips.addView(bullet("Tắt công tắc \"Dịch ngay khi chạm nút nổi\" nếu chỉ muốn chạm nút để mở Circle to Search."));
-        tips.addView(bullet("Nếu không thấy nút \"Dịch\", hãy bấm \"Dịch màn hình ngay\" trong app để xem hướng dẫn bật quyền Trợ năng."));
-        tips.addView(bullet("Bật/tắt nút nổi ngay trong bảng Quick Settings (kéo thanh thông báo xuống → sửa ô → thêm \"Nút nổi Circlet\")."));
-        tips.addView(bullet("Trên Xiaomi/HyperOS, nếu nút bị tắt nền: Cài đặt → Ứng dụng → Nút nổi Circlet → bật Tự khởi động và chọn tiết kiệm pin Không hạn chế."));
-        tips.addView(bullet("Không cần root, không cần Shizuku, không cần Circlet."));
+                LinearLayout.LayoutParams.WRAP_CONTENT, 0, dp(12), 0, 0));
+        tips.addView(sectionTitle(getString(R.string.tips_section)));
+        tips.addView(bullet(getString(R.string.tip_1)));
+        tips.addView(bullet(getString(R.string.tip_2)));
+        tips.addView(bullet(getString(R.string.tip_3)));
+        tips.addView(bullet(getString(R.string.tip_4)));
+        tips.addView(bullet(getString(R.string.tip_5)));
     }
 
     private void buildPrivacy() {
         LinearLayout card = card();
         pageContainer.addView(card, lp(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 0, dp(8), 0, 0));
-        card.addView(sectionTitle("QUYỀN & QUYỀN RIÊNG TƯ"));
+                LinearLayout.LayoutParams.WRAP_CONTENT, 0, dp(4), 0, 0));
+        card.addView(sectionTitle(getString(R.string.privacy_section)));
 
-        card.addView(infoRow("Hiển thị trên ứng dụng khác",
-                "Để vẽ nút nổi tròn 4 màu trên các ứng dụng khác."));
-        card.addView(infoRow("Thông báo",
-                "Để hiện thông báo điều khiển nút nổi (kèm nút Dịch màn hình và Tắt nút nổi)."));
-        card.addView(infoRow("Trợ năng (tùy chọn)",
-                "Chỉ hoạt động vài giây khi bạn chọn dịch màn hình: tìm nút \"Dịch\" trong cửa sổ Google rồi bấm. "
-                        + "Không đọc, không lưu và không gửi nội dung màn hình."));
-        card.addView(infoRow("Rung",
-                "Rung nhẹ khi chạm nút."));
-        card.addView(infoRow("Khởi động lại máy",
-                "Tự bật lại nút nổi sau khi khởi động lại nếu trước đó đang bật."));
+        card.addView(infoRow(getString(R.string.privacy_overlay_title), getString(R.string.privacy_overlay_body)));
+        card.addView(infoRow(getString(R.string.privacy_notif_title), getString(R.string.privacy_notif_body)));
+        card.addView(infoRow(getString(R.string.privacy_acc_title), getString(R.string.privacy_acc_body)));
+        card.addView(infoRow(getString(R.string.privacy_vibrate_title), getString(R.string.privacy_vibrate_body)));
+        card.addView(infoRow(getString(R.string.privacy_boot_title), getString(R.string.privacy_boot_body)));
 
-        LinearLayout web = noteCard("KHÔNG CÓ QUYỀN INTERNET",
-                "App không xin quyền Internet: không thể gửi dữ liệu đi đâu, không quảng cáo, không theo dõi.",
-                "Không cần root, không cần Shizuku, không cần Circlet.",
-                "Khi chạm nút, app nhờ hệ thống mở Circle to Search với omni.entry_point = 1. "
-                        + "Nếu máy có cài Circlet, app chỉ dùng Circlet làm phương án dự phòng khi gọi trực tiếp thất bại.");
+        LinearLayout web = noteCard(getString(R.string.privacy_no_internet_title),
+                getString(R.string.privacy_no_internet_body1),
+                getString(R.string.privacy_no_internet_body2),
+                getString(R.string.privacy_no_internet_body3));
         pageContainer.addView(web, lp(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 0, dp(14), 0, 0));
+                LinearLayout.LayoutParams.WRAP_CONTENT, 0, dp(12), 0, 0));
     }
 
     private void buildAbout() {
         LinearLayout head = card();
         pageContainer.addView(head, lp(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 0, dp(8), 0, 0));
+                LinearLayout.LayoutParams.WRAP_CONTENT, 0, dp(4), 0, 0));
         BubbleView logo = new BubbleView(this);
         LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(dp(72), dp(72));
         logoLp.gravity = Gravity.CENTER_HORIZONTAL;
         logoLp.bottomMargin = dp(10);
         head.addView(logo, logoLp);
-        TextView name = label("Nút nổi Circlet", 22, cOnSurface, true);
+        TextView name = label(getString(R.string.app_name), 22, cOnSurface, true);
         name.setGravity(Gravity.CENTER);
         head.addView(name);
-        TextView ver = label("Phiên bản " + versionName(), 13, cOnSurfaceVariant, false);
+        TextView ver = label(getString(R.string.about_version_fmt, versionName()), 13, cOnSurfaceVariant, false);
         ver.setGravity(Gravity.CENTER);
         ver.setPadding(0, dp(4), 0, 0);
         head.addView(ver);
 
-        LinearLayout credits = noteCard("GHI CÔNG & GIẤY PHÉP",
-                "Ý tưởng gọi Circle to Search qua VoiceInteractionManagerService tham khảo từ Circlet của ankitchanki (GPL-3.0). "
-                        + "App này viết lại bằng plain Java, không chứa mã nguồn Circlet.",
-                "HiddenApiBypass © LSPosed (Apache-2.0), đi kèm trong libs/hiddenapibypass.jar.",
-                "Circle to Search và các nhãn hiệu Google thuộc về Google LLC. App không liên kết với Google hay tác giả Circlet.",
-                "Mã nguồn app: MIT License.");
+        LinearLayout credits = noteCard(getString(R.string.about_credits_section),
+                getString(R.string.about_credits_1),
+                getString(R.string.about_credits_2),
+                getString(R.string.about_credits_3),
+                getString(R.string.about_credits_4));
         pageContainer.addView(credits, lp(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 0, dp(14), 0, 0));
+                LinearLayout.LayoutParams.WRAP_CONTENT, 0, dp(12), 0, 0));
 
-        Button repo = makeButton("Mở GitHub của dự án", BTN_TONAL);
+        Button repo = makeButton(getString(R.string.btn_open_github), BTN_TONAL);
         repo.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -956,9 +1053,9 @@ public class MainActivity extends Activity {
             }
         });
         pageContainer.addView(repo, lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(50),
-                0, dp(16), 0, 0));
+                0, dp(14), 0, 0));
 
-        Button rel = makeButton("Xem bản phát hành mới nhất", BTN_OUTLINED);
+        Button rel = makeButton(getString(R.string.btn_latest_release), BTN_OUTLINED);
         rel.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -974,7 +1071,7 @@ public class MainActivity extends Activity {
             PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
             return pi.versionName;
         } catch (Exception e) {
-            return "2.1";
+            return "2.2";
         }
     }
 
@@ -1009,9 +1106,7 @@ public class MainActivity extends Activity {
         }
         prefs.edit().putBoolean(FloatingService.KEY_ENABLED, true).apply();
         if (!can) {
-            Toast.makeText(this,
-                    "Hãy bật \"Hiển thị trên ứng dụng khác\" cho Nút nổi Circlet",
-                    Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getString(R.string.toast_overlay_needed), Toast.LENGTH_LONG).show();
             openOverlaySettings();
             return;
         }
@@ -1027,7 +1122,7 @@ public class MainActivity extends Activity {
                     .setAction(FloatingService.ACTION_SHOW);
             startForegroundService(i);
         } catch (Exception e) {
-            Toast.makeText(this, "Không bật được nút nổi: " + e.getMessage(),
+            Toast.makeText(this, getString(R.string.toast_cant_start_fmt, String.valueOf(e.getMessage())),
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -1066,24 +1161,21 @@ public class MainActivity extends Activity {
             return;
         }
         new android.app.AlertDialog.Builder(this)
-                .setTitle("Bật quyền Trợ năng")
-                .setMessage("1. Bấm \"Cài đặt ứng dụng\" → chọn ⋮ (3 chấm) → "
-                        + "\"Cho phép cài đặt bị hạn chế\" (nếu có).\n"
-                        + "2. Bấm \"Trợ năng\" → Ứng dụng đã tải xuống → bật "
-                        + "\"Dịch màn hình · Nút nổi Circlet\".")
-                .setPositiveButton("Cài đặt ứng dụng", new android.content.DialogInterface.OnClickListener() {
+                .setTitle(getString(R.string.dlg_acc_title))
+                .setMessage(getString(R.string.dlg_acc_message))
+                .setPositiveButton(getString(R.string.dlg_app_settings), new DialogInterface.OnClickListener() {
                     @Override
-                    public void onClick(android.content.DialogInterface d, int w) {
+                    public void onClick(DialogInterface d, int w) {
                         openAppDetails();
                     }
                 })
-                .setNeutralButton("Trợ năng", new android.content.DialogInterface.OnClickListener() {
+                .setNeutralButton(getString(R.string.dlg_accessibility), new DialogInterface.OnClickListener() {
                     @Override
-                    public void onClick(android.content.DialogInterface d, int w) {
+                    public void onClick(DialogInterface d, int w) {
                         ScreenTranslator.openAccessibilitySettings(MainActivity.this);
                     }
                 })
-                .setNegativeButton("Đóng", null)
+                .setNegativeButton(getString(R.string.dlg_close), null)
                 .show();
     }
 
@@ -1092,8 +1184,7 @@ public class MainActivity extends Activity {
             startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     Uri.parse("package:" + getPackageName())));
         } catch (Exception e) {
-            Toast.makeText(this, "Mở Cài đặt → Ứng dụng → Nút nổi Circlet",
-                    Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getString(R.string.toast_open_settings_manual), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -1112,8 +1203,8 @@ public class MainActivity extends Activity {
                 }
                 refresh();
                 Toast.makeText(MainActivity.this,
-                        isChecked ? "Chạm nút nổi: dịch màn hình ngay"
-                                : "Chạm nút nổi: chỉ mở Circle to Search",
+                        isChecked ? getString(R.string.toast_tap_translate_on)
+                                : getString(R.string.toast_tap_translate_off),
                         Toast.LENGTH_SHORT).show();
             }
         });
@@ -1127,12 +1218,12 @@ public class MainActivity extends Activity {
                 assistantPill.setText("Google");
                 stylePillPositive(assistantPill);
             } else {
-                assistantPill.setText("Chưa đặt Google");
+                assistantPill.setText(getString(R.string.assistant_not_set));
                 stylePillWarn(assistantPill);
             }
         }
         circletActions.removeAllViews();
-        Button open = makeButton("Mở Circle to Search ngay", BTN_TONAL);
+        Button open = makeButton(getString(R.string.btn_open_circle), BTN_TONAL);
         open.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -1142,7 +1233,7 @@ public class MainActivity extends Activity {
         circletActions.addView(open, lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(48), 0, 0, 0, 0));
 
         if (!google) {
-            Button set = makeButton("Đặt Google làm trợ lý", BTN_OUTLINED);
+            Button set = makeButton(getString(R.string.btn_set_assistant), BTN_OUTLINED);
             set.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -1157,10 +1248,10 @@ public class MainActivity extends Activity {
     private void refreshTranslate() {
         if (transPill != null) {
             if (ScreenTranslator.isAccessibilityEnabled(this)) {
-                transPill.setText("Đã bật");
+                transPill.setText(getString(R.string.pill_enabled));
                 stylePillPositive(transPill);
             } else {
-                transPill.setText("Chưa bật");
+                transPill.setText(getString(R.string.pill_disabled));
                 stylePillWarn(transPill);
             }
         }
@@ -1179,30 +1270,30 @@ public class MainActivity extends Activity {
 
         if (permPill != null) {
             if (can) {
-                permPill.setText("Đã cấp");
+                permPill.setText(getString(R.string.pill_granted));
                 stylePillPositive(permPill);
             } else {
-                permPill.setText("Chưa cấp");
+                permPill.setText(getString(R.string.pill_not_granted));
                 stylePillWarn(permPill);
             }
         }
 
         if (statePill != null) {
             if (on) {
-                statePill.setText("Đang bật");
+                statePill.setText(getString(R.string.overview_state_on));
                 stylePillPositive(statePill);
             } else {
-                statePill.setText("Đang tắt");
+                statePill.setText(getString(R.string.overview_state_off));
                 stylePillNeutral(statePill);
             }
         }
 
         if (toggleBtn != null) {
             if (on) {
-                toggleBtn.setText("Tắt nút nổi");
+                toggleBtn.setText(getString(R.string.btn_turn_off));
                 setButtonStyle(toggleBtn, BTN_TONAL);
             } else {
-                toggleBtn.setText("Bật nút nổi");
+                toggleBtn.setText(getString(R.string.btn_turn_on));
                 setButtonStyle(toggleBtn, BTN_FILLED);
             }
         }
@@ -1210,26 +1301,21 @@ public class MainActivity extends Activity {
         boolean tapTranslate = prefs.getBoolean(FloatingService.KEY_TAP_TRANSLATE, true);
         boolean acc = ScreenTranslator.isAccessibilityEnabled(this);
         if (stateSubtitle != null) {
-            if (tapTranslate && acc) {
-                stateSubtitle.setText("Chạm nút để dịch màn hình ngay");
-            } else if (tapTranslate) {
-                stateSubtitle.setText("Chạm nút để mở Circle to Search");
-            } else {
-                stateSubtitle.setText("Chạm nút để mở Circle to Search");
-            }
+            stateSubtitle.setText(getString(tapTranslate && acc
+                    ? R.string.tap_subtitle_state_translate
+                    : R.string.tap_subtitle_state_open));
         }
         if (tapModeSubtitle != null) {
-            if (tapTranslate && acc) {
-                tapModeSubtitle.setText("Tự bấm \"Dịch\" trong Circle to Search");
-            } else if (tapTranslate) {
-                tapModeSubtitle.setText("Cần bật quyền Trợ năng để tự bấm \"Dịch\"");
-            } else {
-                tapModeSubtitle.setText("Chỉ mở Circle to Search, không tự bấm \"Dịch\"");
-            }
+            int res;
+            if (tapTranslate && acc) res = R.string.tap_sub_auto;
+            else if (tapTranslate) res = R.string.tap_sub_need_acc;
+            else res = R.string.tap_sub_off;
+            tapModeSubtitle.setText(getString(res));
         }
 
         refreshAssistant();
         refreshTranslate();
+        refreshSettings();
     }
 
     @Override

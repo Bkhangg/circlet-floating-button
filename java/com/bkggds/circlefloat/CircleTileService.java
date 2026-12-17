@@ -28,6 +28,11 @@ public class CircleTileService extends TileService {
         }
     }
 
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase));
+    }
+
     private boolean isOn(SharedPreferences sp) {
         return sp.getBoolean(FloatingService.KEY_ENABLED, false)
                 && Settings.canDrawOverlays(this);
@@ -44,7 +49,7 @@ public class CircleTileService extends TileService {
             tile.setState(Tile.STATE_INACTIVE);
         }
         if (Build.VERSION.SDK_INT >= 29) {
-            tile.setSubtitle(on ? "Đang bật" : "Đang tắt");
+            tile.setSubtitle(getString(on ? R.string.tile_subtitle_on : R.string.tile_subtitle_off));
         }
         tile.updateTile();
     }

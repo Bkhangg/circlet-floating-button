@@ -113,7 +113,7 @@ final class ScreenTranslator {
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 c.startActivity(i);
             } catch (Exception ignored) {
-                Toast.makeText(c, "Mở Cài đặt → Trợ năng → Nút nổi Circlet",
+                Toast.makeText(c, c.getString(R.string.toast_open_acc_manual),
                         Toast.LENGTH_LONG).show();
             }
         }
@@ -130,8 +130,7 @@ final class ScreenTranslator {
      */
     static void translateNow(Context c) {
         if (!isAccessibilityEnabled(c)) {
-            Toast.makeText(c,
-                    "Hãy bật quyền Trợ năng cho \"Nút nổi Circlet\" để dịch màn hình ngay",
+            Toast.makeText(c, c.getString(R.string.toast_enable_acc_translate),
                     Toast.LENGTH_LONG).show();
             openAccessibilitySettings(c);
             return;
@@ -165,8 +164,7 @@ final class ScreenTranslator {
         }
         // Last resort: if Circlet is installed, let it try; otherwise tell the user.
         if (launchCirclet(app)) return;
-        Toast.makeText(app,
-                "Không mở được Circle to Search. Kiểm tra Google đang là trợ lý mặc định.",
+        Toast.makeText(app, app.getString(R.string.toast_cant_open_cts),
                 Toast.LENGTH_LONG).show();
     }
 }
