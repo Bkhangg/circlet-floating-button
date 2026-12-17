@@ -24,7 +24,9 @@ import android.widget.Toast;
 
 /**
  * Foreground service that puts a draggable floating button over other apps.
- * A tap opens Circlet's MainActivity, which triggers Circle to Search.
+ * A tap translates the screen right away: Circlet opens Circle to Search and
+ * TranslateService taps its Translate chip (or the tap just opens Circle to
+ * Search when accessibility is off).
  */
 public class FloatingService extends Service {
     public static final String ACTION_SHOW = "com.bkggds.circlefloat.SHOW";
@@ -53,6 +55,7 @@ public class FloatingService extends Service {
     private boolean longFired;
     private int touchSlop;
     private Runnable longPress;
+    private long lastTransHint;
 
     @Override
     public void onCreate() {
@@ -66,7 +69,7 @@ public class FloatingService extends Service {
     private void createChannel() {
         NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "Nút nổi",
                 NotificationManager.IMPORTANCE_LOW);
-        ch.setDescription("Nút nổi mở nhanh Circle to Search");
+        ch.setDescription("Nút nổi dịch màn hình nhanh qua Circle to Search");
         ch.setShowBadge(false);
         NotificationManager nm = getSystemService(NotificationManager.class);
         if (nm != null) nm.createNotificationChannel(ch);
@@ -86,7 +89,7 @@ public class FloatingService extends Service {
         Notification.Builder b = new Notification.Builder(this, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_menu_search)
                 .setContentTitle("Nút nổi Circlet")
-                .setContentText("Chạm nút nổi để mở Circle to Search")
+                .setContentText("Chạm nút nổi để dịch màn hình ngay")
                 .setContentIntent(openPi)
                 .setOngoing(true)
                 .addAction(new Notification.Action.Builder(
@@ -236,8 +239,18 @@ public class FloatingService extends Service {
 
     private void trigger() {
         vibrate();
+        if (ScreenTranslator.isAccessibilityEnabled(this)) {
+            ScreenTranslator.translateNow(this);
+            return;
+        }
+        // Accessibility is off: still open Circle to Search so the button stays useful.
         if (!ScreenTranslator.launchCirclet(this)) {
             Toast.makeText(this, "Chưa tìm thấy Circlet trên máy. Hãy cài Circlet trước.",
+                    Toast.LENGTH_SHORT).show();
+        } else if (System.currentTimeMillis() - lastTransHint > 60000L) {
+            lastTransHint = System.currentTimeMillis();
+            Toast.makeText(this,
+                    "Bật quyền Trợ năng cho Nút nổi Circlet để chạm là dịch ngay",
                     Toast.LENGTH_SHORT).show();
         }
     }

@@ -240,7 +240,7 @@ public class MainActivity extends Activity {
         title.setPadding(0, dp(14), 0, 0);
         root.addView(title);
 
-        TextView sub = label("Chạm nút là mở ngay Circle to Search", 14, MUTED, false);
+        TextView sub = label("Chạm nút là dịch màn hình ngay qua Circle to Search", 14, MUTED, false);
         sub.setGravity(Gravity.CENTER);
         sub.setPadding(0, dp(6), 0, 0);
         root.addView(sub);
@@ -313,9 +313,9 @@ public class MainActivity extends Activity {
         transCard.addView(transBtn, lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(50),
                 0, dp(14), 0, 0));
 
-        TextView transNote = label("Mở Circle to Search qua Circlet rồi tự bấm nút \"Dịch\". "
-                + "Cần bật \"Dịch màn hình · Nút nổi Circlet\" trong Cài đặt → Trợ năng. "
-                + "Giữ lâu nút nổi cũng dịch ngay.", 13, MUTED, false);
+        TextView transNote = label("Chạm nút nổi hoặc bấm nút trên: app mở Circle to Search qua Circlet "
+                + "rồi tự bấm nút \"Dịch\". Cần bật \"Dịch màn hình · Nút nổi Circlet\" trong "
+                + "Cài đặt → Trợ năng; nếu chưa bật, chạm nút chỉ mở Circle to Search như bình thường.", 13, MUTED, false);
         transNote.setLineSpacing(dp(2), 1f);
         transNote.setPadding(0, dp(12), 0, 0);
         transCard.addView(transNote);
@@ -329,11 +329,12 @@ public class MainActivity extends Activity {
                 "Bấm \"Bật nút nổi\" và cấp quyền \"Hiển thị trên ứng dụng khác\" khi được hỏi."));
         guideCard.addView(stepRow("2", "Kéo đến vị trí bạn thích",
                 "Giữ và kéo nút tròn 4 màu đến chỗ muốn đặt; thả gần mép trái hoặc phải để bám cạnh. Vị trí được ghi nhớ."));
-        guideCard.addView(stepRow("3", "Chạm để mở Circle to Search",
-                "Nút tự bật lại sau khi khởi động lại máy. Tắt bằng nút ở thông báo hoặc nút phía trên."));
-        guideCard.addView(stepRow("4", "Dịch màn hình ngay",
-                "Bấm \"Dịch màn hình ngay\", giữ lâu nút nổi hoặc chọn \"Dịch\" ở thông báo: "
-                        + "Circle to Search mở ra và tự bấm nút Dịch (cần bật quyền Trợ năng)."));
+        guideCard.addView(stepRow("3", "Chạm để dịch màn hình ngay",
+                "Khi đã bật quyền Trợ năng: chạm nút nổi là Circle to Search mở ra và tự bấm nút \"Dịch\". "
+                        + "Nút tự bật lại sau khi khởi động lại máy; tắt bằng nút ở thông báo hoặc nút phía trên."));
+        guideCard.addView(stepRow("4", "Chưa bật quyền Trợ năng?",
+                "Chạm nút nổi vẫn mở Circle to Search như bình thường. Bấm \"Dịch màn hình ngay\" để xem "
+                        + "hướng dẫn bật quyền Trợ năng và dùng nút \"Dịch\" trên màn hình."));
 
         // --- footer ---
         TextView footer = label("Không cần root · Không quyền Internet · Không thu thập dữ liệu",

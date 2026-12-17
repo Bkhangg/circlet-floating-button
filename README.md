@@ -9,7 +9,7 @@
   Android 8.0+ · Không cần root · Không có quyền Internet · Không thu thập dữ liệu
 </p>
 
-Đây là **app đồng hành** cho [Circlet](https://github.com/ankitchanki/CTS) của tác giả **ankitchanki** — app mã nguồn mở giúp mở Circle to Search kiểu Pixel trên Android 9–16 bằng Shizuku. App này vẽ một nút nổi tròn 4 màu luôn nằm trên màn hình; **chạm vào là Circlet mở Circle to Search ngay**, không cần tìm icon hay kéo Quick Settings.
+Đây là **app đồng hành** cho [Circlet](https://github.com/ankitchanki/CTS) của tác giả **ankitchanki** — app mã nguồn mở giúp mở Circle to Search kiểu Pixel trên Android 9–16 bằng Shizuku. App này vẽ một nút nổi tròn 4 màu luôn nằm trên màn hình; **chạm vào là dịch màn hình ngay qua Circle to Search** (Circlet mở Circle to Search rồi tự bấm nút **Dịch**; nếu chưa bật quyền Trợ năng thì chỉ mở Circle to Search như bình thường), không cần tìm icon hay kéo Quick Settings.
 
 > App này **không phải bản mod của Circlet**, không chứa mã nguồn Circlet và không thay thế Circlet. Nó chỉ gọi `MainActivity` công khai của Circlet khi bạn chạm nút.
 
@@ -17,7 +17,7 @@
 
 ## Tính năng
 
-- 🔵 **Nút nổi 4 màu** luôn trên các ứng dụng khác, chạm là mở Circle to Search.
+- 🔵 **Nút nổi 4 màu** luôn trên các ứng dụng khác, chạm là dịch màn hình ngay qua Circle to Search (khi đã bật quyền Trợ năng).
 - ✋ **Kéo để di chuyển**, thả gần mép trái/phải để **bám cạnh**; vị trí được ghi nhớ giữa các lần dùng.
 - 📳 **Rung nhẹ** khi chạm nút.
 - 🔁 **Tự bật lại sau khi khởi động lại máy** nếu bạn đã bật trước đó.
@@ -59,8 +59,8 @@ App chỉ dùng quyền này khi bạn bấm dịch: tìm nút **Dịch** trong 
 
 | Thao tác | Kết quả |
 | --- | --- |
-| **Chạm** nút tròn 4 màu | Mở Circle to Search (gọi Circlet → Google) |
-| **Giữ lâu** nút tròn | Dịch màn hình ngay: mở Circle to Search và tự bấm nút **Dịch** |
+| **Chạm** nút tròn 4 màu | Dịch màn hình ngay: gọi Circlet mở Circle to Search rồi tự bấm nút **Dịch** (nếu chưa bật Trợ năng: chỉ mở Circle to Search) |
+| **Giữ lâu** nút tròn | Cũng là dịch màn hình ngay |
 | **Giữ & kéo** nút | Di chuyển nút đến bất kỳ đâu |
 | **Thả gần mép trái/phải** | Nút bám cạnh trái/phải, lưu vị trí |
 | **Dịch màn hình ngay** (trong app) | Mở Circle to Search và tự bấm nút **Dịch** (cần quyền Trợ năng) |

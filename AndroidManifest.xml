@@ -23,7 +23,7 @@
         <service android:name=".FloatingService" android:exported="false"
             android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Draggable floating button that opens Circle to Search in Circlet quickly" />
+                android:value="Draggable floating button that translates the screen via Circle to Search in Circlet" />
         </service>
 
         <service android:name=".TranslateService" android:exported="true"
