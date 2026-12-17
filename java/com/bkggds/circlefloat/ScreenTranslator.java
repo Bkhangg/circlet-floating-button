@@ -28,6 +28,7 @@ final class ScreenTranslator {
 
     static final String PREFS = FloatingService.PREFS;
     static final String KEY_ARM_AT = "translate_arm_at";
+    static final String KEY_AUTO_PAGE = "auto_page_translate";
 
     private ScreenTranslator() {
     }
@@ -117,6 +118,14 @@ final class ScreenTranslator {
                         Toast.LENGTH_LONG).show();
             }
         }
+    }
+
+    /** Save reading mode and, when the accessibility service is running, start/stop watching for scrolls. */
+    static void setAutoPage(Context c, boolean enabled) {
+        SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        sp.edit().putBoolean(KEY_AUTO_PAGE, enabled).apply();
+        TranslateService svc = TranslateService.instance;
+        if (svc != null) svc.onAutoPageChanged(enabled);
     }
 
     /** Open Circle to Search directly (no translation). */

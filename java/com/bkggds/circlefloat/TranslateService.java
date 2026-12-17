@@ -5,10 +5,14 @@ import android.accessibilityservice.GestureDescription;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Path;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
@@ -38,8 +42,16 @@ public class TranslateService extends AccessibilityService {
 
     public static volatile TranslateService instance;
 
+    private static final long AUTO_IDLE_MS = 1600L;
+    private static final long AUTO_COOLDOWN_MS = 3500L;
+
     private Handler handler;
     private Runnable pollTask;
+    private Runnable autoTask;
+    private boolean autoEnabled;
+    private boolean autoFirst;
+    private long lastAutoTrigger;
+    private String launcherPkg;
 
     @Override
     protected void attachBaseContext(Context newBase) {
@@ -60,6 +72,8 @@ public class TranslateService extends AccessibilityService {
                 sp.edit().remove(ScreenTranslator.KEY_ARM_AT).apply();
                 arm();
             }
+            autoEnabled = sp.getBoolean(ScreenTranslator.KEY_AUTO_PAGE, false);
+            autoFirst = autoEnabled;
         } catch (Exception ignored) {
         }
     }
@@ -67,13 +81,119 @@ public class TranslateService extends AccessibilityService {
     @Override
     public void onDestroy() {
         if (instance == this) instance = null;
-        if (handler != null && pollTask != null) handler.removeCallbacks(pollTask);
+        if (handler != null) {
+            if (pollTask != null) handler.removeCallbacks(pollTask);
+            if (autoTask != null) handler.removeCallbacks(autoTask);
+        }
         super.onDestroy();
     }
 
+    /**
+     * Reading mode: when it is on, scrolling or tapping in another app starts
+     * an idle timer. If the user stops interacting, the current page is
+     * translated automatically. The first switch to another app after enabling
+     * the mode also counts, so the page already on screen gets translated.
+     */
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
-        // Not used: the service only looks for the Translate chip while armed.
+        if (event == null) return;
+        try {
+            if (!autoEnabled) return;
+            int type = event.getEventType();
+            CharSequence pcs = event.getPackageName();
+            if (pcs == null) return;
+            String pkg = pcs.toString();
+            if (!isReadingPackage(pkg)) return;
+
+            if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+                if (!autoFirst) return;
+                autoFirst = false;
+                scheduleAuto(AUTO_IDLE_MS);
+                return;
+            }
+            if (type != AccessibilityEvent.TYPE_VIEW_SCROLLED
+                    && type != AccessibilityEvent.TYPE_VIEW_CLICKED) {
+                return;
+            }
+            AccessibilityNodeInfo src = null;
+            try {
+                src = event.getSource();
+                if (src != null && src.isEditable()) return;
+            } catch (Exception ignored) {
+            }
+            long now = SystemClock.uptimeMillis();
+            if (now - lastAutoTrigger < AUTO_COOLDOWN_MS) return;
+            autoFirst = false;
+            scheduleAuto(AUTO_IDLE_MS);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private boolean isReadingPackage(String pkg) {
+        if (pkg == null || pkg.length() == 0) return false;
+        if (pkg.equals(getPackageName()) || pkg.equals(GOOGLE_PKG)) return false;
+        if (pkg.equals("com.android.systemui")) return false;
+        if (pkg.startsWith("com.google.android.googlequicksearchbox")) return false;
+        if (pkg.equals("com.google.android.apps.lens")) return false;
+        String low = pkg.toLowerCase(Locale.ROOT);
+        if (low.contains("inputmethod") || low.contains("keyboard") || low.contains("honeyboard")
+                || low.endsWith(".ime")) return false;
+        String home = homePackage();
+        return home == null || !pkg.equals(home);
+    }
+
+    private String homePackage() {
+        if (launcherPkg == null) {
+            try {
+                Intent home = new Intent(Intent.ACTION_MAIN);
+                home.addCategory(Intent.CATEGORY_HOME);
+                ResolveInfo ri = getPackageManager()
+                        .resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY);
+                if (ri != null && ri.activityInfo != null) {
+                    launcherPkg = ri.activityInfo.packageName;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return launcherPkg;
+    }
+
+    /** Called when the user turns reading mode on or off in the app. */
+    void onAutoPageChanged(boolean enabled) {
+        autoEnabled = enabled;
+        if (handler == null) handler = new Handler(Looper.getMainLooper());
+        if (autoTask != null) {
+            handler.removeCallbacks(autoTask);
+            autoTask = null;
+        }
+        autoFirst = enabled;
+    }
+
+    private void scheduleAuto(long delay) {
+        if (handler == null) handler = new Handler(Looper.getMainLooper());
+        if (autoTask != null) handler.removeCallbacks(autoTask);
+        autoTask = new Runnable() {
+            @Override
+            public void run() {
+                autoTask = null;
+                runAutoTranslate();
+            }
+        };
+        handler.postDelayed(autoTask, delay);
+    }
+
+    private void runAutoTranslate() {
+        if (!autoEnabled) return;
+        long now = SystemClock.uptimeMillis();
+        if (now - lastAutoTrigger < AUTO_COOLDOWN_MS) return;
+        try {
+            PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+            if (pm != null && !pm.isInteractive()) return;
+        } catch (Exception ignored) {
+        }
+        lastAutoTrigger = now;
+        autoFirst = false;
+        ScreenTranslator.translateNow(getApplicationContext());
     }
 
     @Override
@@ -84,6 +204,12 @@ public class TranslateService extends AccessibilityService {
     void arm() {
         if (handler == null) handler = new Handler(Looper.getMainLooper());
         if (pollTask != null) handler.removeCallbacks(pollTask);
+        if (autoTask != null) {
+            handler.removeCallbacks(autoTask);
+            autoTask = null;
+        }
+        lastAutoTrigger = SystemClock.uptimeMillis();
+        autoFirst = false;
         final long deadline = SystemClock.uptimeMillis() + 9000L;
         pollTask = new Runnable() {
             int attempt = 0;

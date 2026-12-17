@@ -68,10 +68,10 @@ public class MainActivity extends Activity {
 
     private SharedPreferences prefs;
     private TextView permPill, statePill, assistantPill, transPill;
-    private TextView stateSubtitle, tapModeSubtitle;
+    private TextView stateSubtitle, tapModeSubtitle, readingSubtitle;
     private Button transBtn;
     private LinearLayout circletActions;
-    private IosSwitch tapTranslateSwitch, iosToggle;
+    private IosSwitch tapTranslateSwitch, iosToggle, readingSwitch;
 
     private FrameLayout rootFrame;
     private View scrim;
@@ -940,11 +940,12 @@ public class MainActivity extends Activity {
         styleNav(navAbout, page == 4);
 
         permPill = statePill = assistantPill = transPill = null;
-        stateSubtitle = tapModeSubtitle = null;
+        stateSubtitle = tapModeSubtitle = readingSubtitle = null;
         transBtn = null;
         circletActions = null;
         tapTranslateSwitch = null;
         iosToggle = null;
+        readingSwitch = null;
         langRows[0] = langRows[1] = langRows[2] = null;
         langPills[0] = langPills[1] = langPills[2] = null;
         themeRows[0] = themeRows[1] = themeRows[2] = null;
@@ -1046,6 +1047,54 @@ public class MainActivity extends Activity {
         });
         tapCard.addView(transBtn, lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(48),
                 0, dp(14), 0, 0));
+
+        // 2b) Reading mode for manga and web pages: auto-translate when scrolling stops
+        LinearLayout readCard = card();
+        pageContainer.addView(readCard, lp(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 0, dp(12), 0, 0));
+        readCard.addView(sectionTitle(getString(R.string.overview_section_reading)));
+
+        LinearLayout readRow = new LinearLayout(this);
+        readRow.setOrientation(LinearLayout.HORIZONTAL);
+        readRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout readCol = new LinearLayout(this);
+        readCol.setOrientation(LinearLayout.VERTICAL);
+        readCol.addView(label(getString(R.string.reading_switch_title), 16, cOnSurface, true));
+        readingSubtitle = label(getString(R.string.reading_sub_off), 13, cOnSurfaceVariant, false);
+        readingSubtitle.setLineSpacing(dp(2), 1f);
+        readingSubtitle.setPadding(0, dp(3), dp(12), 0);
+        readCol.addView(readingSubtitle);
+        readRow.addView(readCol, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        readingSwitch = new IosSwitch();
+        readingSwitch.setContentDescription(getString(R.string.reading_switch_title));
+        readingSwitch.setChecked(prefs.getBoolean(ScreenTranslator.KEY_AUTO_PAGE, false));
+        readingSwitch.setOnCheckedChangeListener(new OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(IosSwitch sw, boolean isChecked) {
+                if (isChecked && !ScreenTranslator.isAccessibilityEnabled(MainActivity.this)) {
+                    readingSwitch.setChecked(false);
+                    showAccessibilityDialog();
+                    return;
+                }
+                ScreenTranslator.setAutoPage(MainActivity.this, isChecked);
+                refresh();
+                Toast.makeText(MainActivity.this,
+                        isChecked ? getString(R.string.toast_reading_on)
+                                : getString(R.string.toast_reading_off),
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
+        LinearLayout.LayoutParams rswLp = new LinearLayout.LayoutParams(dp(52), dp(32));
+        rswLp.leftMargin = dp(8);
+        readRow.addView(readingSwitch, rswLp);
+        readCard.addView(readRow);
+
+        TextView readHint = label(getString(R.string.reading_hint), 12, cOnSurfaceVariant, false);
+        readHint.setLineSpacing(dp(2), 1f);
+        readHint.setPadding(0, dp(12), 0, 0);
+        readCard.addView(readHint);
 
         // 3) Circle to Search
         LinearLayout circletCard = card();
@@ -1425,6 +1474,10 @@ public class MainActivity extends Activity {
             ScreenTranslator.translateNow(this);
             return;
         }
+        showAccessibilityDialog();
+    }
+
+    private void showAccessibilityDialog() {
         new android.app.AlertDialog.Builder(this)
                 .setTitle(getString(R.string.dlg_acc_title))
                 .setMessage(getString(R.string.dlg_acc_message))
@@ -1524,6 +1577,18 @@ public class MainActivity extends Activity {
         if (tapTranslateSwitch != null) {
             tapTranslateSwitch.setChecked(tapTranslate);
         }
+        boolean autoPage = prefs.getBoolean(ScreenTranslator.KEY_AUTO_PAGE, false);
+        boolean acc = ScreenTranslator.isAccessibilityEnabled(this);
+        if (readingSwitch != null) {
+            readingSwitch.setChecked(autoPage);
+        }
+        if (readingSubtitle != null) {
+            int res;
+            if (!acc) res = R.string.reading_sub_need_acc;
+            else if (autoPage) res = R.string.reading_sub_on;
+            else res = R.string.reading_sub_off;
+            readingSubtitle.setText(getString(res));
+        }
     }
 
     private void refresh() {
@@ -1596,19 +1661,9 @@ public class MainActivity extends Activity {
     }
 
     private void handleBack() {
-        if (drawerOpen) {
-            closeDrawer();
-            return;
-        }
-        if (!pageHistory.isEmpty()) {
-            int previous = pageHistory.remove(pageHistory.size() - 1);
-            selectPage(previous, false);
-            return;
-        }
-        if (currentPage != 0) {
-            selectPage(0, false);
-            return;
-        }
+        // One Back press leaves the app from any page (and closes the drawer first if open).
+        pageHistory.clear();
+        if (drawerOpen) closeDrawer();
         finish();
     }
 

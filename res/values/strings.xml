@@ -124,4 +124,12 @@
     <string name="theme_dark_title">Night</string>
     <string name="theme_dark_sub">Always use the dark theme</string>
     <string name="settings_theme_note">Auto follows the phone\'s day/night mode. Day and Night keep the chosen look everywhere in the app.</string>
+    <string name="overview_section_reading">MANGA &amp; PAGES</string>
+    <string name="reading_switch_title">Auto-translate pages &amp; manga</string>
+    <string name="reading_sub_off">Translate a page automatically after you stop scrolling</string>
+    <string name="reading_sub_on">Scroll to a new page, then stop to translate</string>
+    <string name="reading_sub_need_acc">Needs Accessibility permission</string>
+    <string name="reading_hint">Reading mode: on a manga or web page, scroll to the next page and stop. After a moment the app translates it with Circle to Search. Scroll or tap again and the new page is translated too.</string>
+    <string name="toast_reading_on">Reading mode on: stop scrolling to translate</string>
+    <string name="toast_reading_off">Reading mode off</string>
 </resources>

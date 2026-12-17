@@ -124,4 +124,12 @@
     <string name="theme_dark_title">Tối</string>
     <string name="theme_dark_sub">Luôn dùng giao diện tối</string>
     <string name="settings_theme_note">Tự động theo chế độ sáng/tối của máy. Sáng và Tối sẽ giữ nguyên giao diện đã chọn trong toàn bộ app.</string>
+    <string name="overview_section_reading">MANGA &amp; TRANG TRUYỆN</string>
+    <string name="reading_switch_title">Tự dịch trang &amp; manga</string>
+    <string name="reading_sub_off">Tự dịch trang sau khi bạn ngừng cuộn</string>
+    <string name="reading_sub_on">Cuộn sang trang mới rồi ngừng lại để dịch</string>
+    <string name="reading_sub_need_acc">Cần quyền Trợ năng</string>
+    <string name="reading_hint">Chế độ đọc: khi đọc manga hoặc trang web, bạn cuộn sang trang mới rồi ngừng lại, sau một chút app sẽ tự dịch bằng Circle to Search. Cuộn hoặc chạm tiếp, trang mới cũng sẽ được dịch.</string>
+    <string name="toast_reading_on">Đã bật chế độ đọc: ngừng cuộn để dịch</string>
+    <string name="toast_reading_off">Đã tắt chế độ đọc</string>
 </resources>
