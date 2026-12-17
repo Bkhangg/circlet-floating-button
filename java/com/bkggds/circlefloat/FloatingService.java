@@ -247,15 +247,14 @@ public class FloatingService extends Service {
         vibrate();
         boolean tapTranslate = getSharedPreferences(PREFS, MODE_PRIVATE)
                 .getBoolean(KEY_TAP_TRANSLATE, true);
-        if (tapTranslate && ScreenTranslator.isAccessibilityEnabled(this)) {
+        boolean acc = ScreenTranslator.isAccessibilityEnabled(this);
+        if (tapTranslate && acc) {
             ScreenTranslator.translateNow(this);
             return;
         }
         // "Translate on tap" is off or accessibility is missing: open Circle to Search.
-        if (!ScreenTranslator.launchCirclet(this)) {
-            Toast.makeText(this, "Chưa tìm thấy Circlet trên máy. Hãy cài Circlet trước.",
-                    Toast.LENGTH_SHORT).show();
-        } else if (tapTranslate && System.currentTimeMillis() - lastTransHint > 60000L) {
+        ScreenTranslator.openCircleSearch(this);
+        if (tapTranslate && System.currentTimeMillis() - lastTransHint > 60000L) {
             lastTransHint = System.currentTimeMillis();
             Toast.makeText(this,
                     "Bật quyền Trợ năng cho Nút nổi Circlet để chạm là dịch ngay",

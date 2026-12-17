@@ -38,12 +38,18 @@ aapt2 link -I "$SDK_JAR" --manifest "$P/AndroidManifest.xml" \
   "${ASSETS[@]}" --java "$OUT/gen" -o "$OUT/base.apk" "${RES[@]}"
 
 echo "2/5 Java"
-javac --release 8 -classpath "$SDK_JAR" -Xlint:-options -encoding UTF-8 -nowarn \
+LIBJARS=()
+if [ -d "$P/libs" ]; then
+  while IFS= read -r j; do [ -n "$j" ] && LIBJARS+=("$j"); done < <(find "$P/libs" -name '*.jar' | sort)
+fi
+CP="$SDK_JAR"
+for j in "${LIBJARS[@]}"; do CP="$CP:$j"; done
+javac --release 8 -classpath "$CP" -Xlint:-options -encoding UTF-8 -nowarn \
   -d "$OUT/classes" $(find "$P/java" "$OUT/gen" -name '*.java')
 
 echo "3/5 Dex"
 d8 --release --min-api "$MINSDK" --lib "$SDK_JAR" --output "$OUT/dex" \
-  $(find "$OUT/classes" -name '*.class')
+  $(find "$OUT/classes" -name '*.class') "${LIBJARS[@]}"
 
 echo "4/5 Package"
 python3 - "$OUT/base.apk" "$OUT/dex/classes.dex" "$OUT/unsigned.apk" <<'PY'

@@ -4,7 +4,6 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
@@ -37,9 +36,6 @@ import java.util.List;
  * that turns "translate on tap" on or off.
  */
 public class MainActivity extends Activity {
-    private static final String CIRCLET_PKG = "io.github.ankitchanki.circlet";
-    private static final String CIRCLET_URL = "https://github.com/ankitchanki/CTS/releases/latest";
-
     // --- Material 3 colour roles (dark tonal scheme, dynamic when available) ---
     private int cSurface, cSurfaceLow, cSurfaceContainer, cSurfaceHigh, cSurfaceHighest;
     private int cOnSurface, cOnSurfaceVariant, cOutline, cOutlineVariant;
@@ -52,7 +48,7 @@ public class MainActivity extends Activity {
     private static final int BTN_OUTLINED = 2;
 
     private SharedPreferences prefs;
-    private TextView permPill, statePill, circletPill, transPill, tapModePill;
+    private TextView permPill, statePill, assistantPill, transPill, tapModePill;
     private Button toggleBtn, transBtn;
     private LinearLayout circletActions;
     private Switch tapTranslateSwitch;
@@ -446,14 +442,14 @@ public class MainActivity extends Activity {
         root.addView(toggleBtn, lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(54),
                 0, dp(18), 0, 0));
 
-        // --- Circlet card ---
+        // --- Circle to Search card ---
         LinearLayout circletCard = card();
         root.addView(circletCard, lp(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 0, dp(14), 0, 0));
-        circletCard.addView(sectionTitle("CIRCLET"));
+        circletCard.addView(sectionTitle("CIRCLE TO SEARCH"));
 
-        circletPill = pill("Chưa cài");
-        circletCard.addView(statusRow("Ứng dụng Circlet", circletPill));
+        assistantPill = pill("Đang kiểm tra");
+        circletCard.addView(statusRow("Trợ lý mặc định", assistantPill));
 
         circletActions = new LinearLayout(this);
         circletActions.setOrientation(LinearLayout.VERTICAL);
@@ -462,8 +458,9 @@ public class MainActivity extends Activity {
         calp.topMargin = dp(14);
         circletCard.addView(circletActions, calp);
 
-        TextView note = label("Nút nổi gọi Circlet để mở Circle to Search. "
-                + "Nếu chưa cài, tải bản chính thức từ GitHub của tác giả.", 13, cOnSurfaceVariant, false);
+        TextView note = label("Không cần cài Circlet: app gọi thẳng Circle to Search của Google. "
+                + "Nếu chưa đặt Google làm trợ lý mặc định, hãy đặt trong "
+                + "Cài đặt → Ứng dụng → Trợ lý mặc định.", 13, cOnSurfaceVariant, false);
         note.setLineSpacing(dp(2), 1f);
         note.setPadding(0, dp(12), 0, 0);
         circletCard.addView(note);
@@ -515,14 +512,15 @@ public class MainActivity extends Activity {
         guideCard.addView(sectionTitle("CÁCH DÙNG"));
         guideCard.addView(stepRow("1", "Bật nút nổi",
                 "Bấm \"Bật nút nổi\" và cấp quyền \"Hiển thị trên ứng dụng khác\" khi được hỏi."));
-        guideCard.addView(stepRow("2", "Kéo đến vị trí bạn thích",
-                "Giữ và kéo nút tròn 4 màu đến chỗ muốn đặt; thả gần mép trái hoặc phải để bám cạnh. Vị trí được ghi nhớ."));
+        guideCard.addView(stepRow("2", "Đặt Google làm trợ lý mặc định",
+                "Không cần Circlet. Nếu app báo chưa đặt Google, vào Cài đặt → Ứng dụng → "
+                        + "Trợ lý mặc định → Google."));
         guideCard.addView(stepRow("3", "Chạm để dịch màn hình ngay",
                 "Khi đã bật quyền Trợ năng: chạm nút nổi là Circle to Search mở ra và tự bấm nút \"Dịch\". "
                         + "Nút tự bật lại sau khi khởi động lại máy; tắt bằng nút ở thông báo hoặc nút phía trên."));
-        guideCard.addView(stepRow("4", "Chưa bật quyền Trợ năng?",
-                "Chạm nút nổi vẫn mở Circle to Search như bình thường. Bấm \"Dịch màn hình ngay\" để xem "
-                        + "hướng dẫn bật quyền Trợ năng và dùng nút \"Dịch\" trên màn hình."));
+        guideCard.addView(stepRow("4", "Kéo và bám cạnh",
+                "Giữ và kéo nút tròn 4 màu đến chỗ muốn đặt; thả gần mép trái hoặc phải để bám cạnh. "
+                        + "Vị trí được ghi nhớ."));
 
         // --- footer ---
         TextView footer = label("Không cần root · Không quyền Internet · Không thu thập dữ liệu",
@@ -619,28 +617,8 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void openCircletPage() {
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(CIRCLET_URL))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        } catch (Exception e) {
-            Toast.makeText(this, CIRCLET_URL, Toast.LENGTH_LONG).show();
-        }
-    }
-
-    private String circletVersion() {
-        try {
-            PackageInfo pi = getPackageManager().getPackageInfo(CIRCLET_PKG, 0);
-            return pi.versionName;
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
     private void launchCirclet() {
-        if (!ScreenTranslator.launchCirclet(this)) {
-            Toast.makeText(this, "Chưa tìm thấy Circlet trên máy", Toast.LENGTH_SHORT).show();
-        }
+        ScreenTranslator.openCircleSearch(this);
     }
 
     private void onTranslate() {
@@ -680,45 +658,35 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void refreshCirclet() {
-        String version = circletVersion();
-        boolean installed = version != null;
-        if (installed) {
-            circletPill.setText("Đã cài · v" + version);
-            stylePillPositive(circletPill);
+    private void refreshAssistant() {
+        boolean google = ScreenTranslator.isGoogleAssistant(this);
+        if (google) {
+            assistantPill.setText("Google");
+            stylePillPositive(assistantPill);
         } else {
-            circletPill.setText("Chưa cài");
-            stylePillWarn(circletPill);
+            assistantPill.setText("Chưa đặt Google");
+            stylePillWarn(assistantPill);
         }
         circletActions.removeAllViews();
-        if (installed) {
-            Button open = makeButton("Mở Circle to Search ngay", BTN_TONAL);
-            open.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    launchCirclet();
-                }
-            });
-            circletActions.addView(open, lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(50), 0, 0, 0, 0));
+        Button open = makeButton("Mở Circle to Search ngay", BTN_TONAL);
+        open.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                launchCirclet();
+            }
+        });
+        circletActions.addView(open, lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(50), 0, 0, 0, 0));
 
-            Button dl = makeButton("Tải Circlet từ GitHub", BTN_OUTLINED);
-            dl.setOnClickListener(new View.OnClickListener() {
+        if (!google) {
+            Button set = makeButton("Đặt Google làm trợ lý", BTN_OUTLINED);
+            set.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    openCircletPage();
+                    ScreenTranslator.openAssistantSettings(MainActivity.this);
                 }
             });
-            circletActions.addView(dl, lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(46),
+            circletActions.addView(set, lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(46),
                     0, dp(10), 0, 0));
-        } else {
-            Button dl = makeButton("Tải Circlet từ GitHub", BTN_FILLED);
-            dl.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    openCircletPage();
-                }
-            });
-            circletActions.addView(dl, lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(50), 0, 0, 0, 0));
         }
     }
 
@@ -797,7 +765,7 @@ public class MainActivity extends Activity {
             stylePillNeutral(tapModePill);
         }
 
-        refreshCirclet();
+        refreshAssistant();
         refreshTranslate();
     }
 
