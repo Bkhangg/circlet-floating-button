@@ -1,4 +1,4 @@
-package com.buddyapps.circletfloat;
+package com.bkggds.circlefloat;
 
 import android.Manifest;
 import android.app.Activity;
@@ -48,8 +48,8 @@ public class MainActivity extends Activity {
     private static final int RED = 0xFFEA4335;
 
     private SharedPreferences prefs;
-    private TextView permPill, statePill, circletPill;
-    private Button toggleBtn;
+    private TextView permPill, statePill, circletPill, transPill;
+    private Button toggleBtn, transBtn;
     private LinearLayout circletActions;
 
     private int dp(float v) {
@@ -294,6 +294,32 @@ public class MainActivity extends Activity {
         note.setPadding(0, dp(12), 0, 0);
         circletCard.addView(note);
 
+        // --- screen translate card ---
+        LinearLayout transCard = card();
+        root.addView(transCard, lp(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 0, dp(16), 0, 0));
+        transCard.addView(sectionTitle("DỊCH MÀN HÌNH"));
+
+        transPill = pill("Chưa bật");
+        transCard.addView(statusRow("Quyền Trợ năng", transPill));
+
+        transBtn = makeButton("Dịch màn hình ngay", 0x2634A853, 0, 0xFF81C995, 0x2634A853);
+        transBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                onTranslate();
+            }
+        });
+        transCard.addView(transBtn, lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(50),
+                0, dp(14), 0, 0));
+
+        TextView transNote = label("Mở Circle to Search qua Circlet rồi tự bấm nút \"Dịch\". "
+                + "Cần bật \"Dịch màn hình · Nút nổi Circlet\" trong Cài đặt → Trợ năng. "
+                + "Giữ lâu nút nổi cũng dịch ngay.", 13, MUTED, false);
+        transNote.setLineSpacing(dp(2), 1f);
+        transNote.setPadding(0, dp(12), 0, 0);
+        transCard.addView(transNote);
+
         // --- guide card ---
         LinearLayout guideCard = card();
         root.addView(guideCard, lp(LinearLayout.LayoutParams.MATCH_PARENT,
@@ -305,6 +331,9 @@ public class MainActivity extends Activity {
                 "Giữ và kéo nút tròn 4 màu đến chỗ muốn đặt; thả gần mép trái hoặc phải để bám cạnh. Vị trí được ghi nhớ."));
         guideCard.addView(stepRow("3", "Chạm để mở Circle to Search",
                 "Nút tự bật lại sau khi khởi động lại máy. Tắt bằng nút ở thông báo hoặc nút phía trên."));
+        guideCard.addView(stepRow("4", "Dịch màn hình ngay",
+                "Bấm \"Dịch màn hình ngay\", giữ lâu nút nổi hoặc chọn \"Dịch\" ở thông báo: "
+                        + "Circle to Search mở ra và tự bấm nút Dịch (cần bật quyền Trợ năng)."));
 
         // --- footer ---
         TextView footer = label("Không cần root · Không quyền Internet · Không thu thập dữ liệu",
@@ -400,24 +429,60 @@ public class MainActivity extends Activity {
     }
 
     private void launchCirclet() {
-        Intent explicit = new Intent(Intent.ACTION_MAIN);
-        explicit.setComponent(new ComponentName(CIRCLET_PKG, CIRCLET_MAIN));
-        explicit.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
-        try {
-            startActivity(explicit);
+        if (!ScreenTranslator.launchCirclet(this)) {
+            Toast.makeText(this, "Chưa tìm thấy Circlet trên máy", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void onTranslate() {
+        if (ScreenTranslator.isAccessibilityEnabled(this)) {
+            ScreenTranslator.translateNow(this);
             return;
-        } catch (Exception ignored) {
         }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Bật quyền Trợ năng")
+                .setMessage("1. Bấm \"Cài đặt ứng dụng\" → chọn ⋮ (3 chấm) → "
+                        + "\"Cho phép cài đặt bị hạn chế\" (nếu có).\n"
+                        + "2. Bấm \"Trợ năng\" → Ứng dụng đã tải xuống → bật "
+                        + "\"Dịch màn hình · Nút nổi Circlet\".")
+                .setPositiveButton("Cài đặt ứng dụng", new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int w) {
+                        openAppDetails();
+                    }
+                })
+                .setNeutralButton("Trợ năng", new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int w) {
+                        ScreenTranslator.openAccessibilitySettings(MainActivity.this);
+                    }
+                })
+                .setNegativeButton("Đóng", null)
+                .show();
+    }
+
+    private void openAppDetails() {
         try {
-            Intent launch = getPackageManager().getLaunchIntentForPackage(CIRCLET_PKG);
-            if (launch != null) {
-                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
-                startActivity(launch);
-                return;
-            }
-        } catch (Exception ignored) {
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getPackageName())));
+        } catch (Exception e) {
+            Toast.makeText(this, "Mở Cài đặt → Ứng dụng → Nút nổi Circlet",
+                    Toast.LENGTH_LONG).show();
         }
-        Toast.makeText(this, "Chưa tìm thấy Circlet trên máy", Toast.LENGTH_SHORT).show();
+    }
+
+    private void refreshTranslate() {
+        if (ScreenTranslator.isAccessibilityEnabled(this)) {
+            transPill.setText("Đã bật");
+            stylePill(transPill, 0x2634A853, 0xFF81C995);
+            transBtn.setEnabled(true);
+            transBtn.setAlpha(1f);
+        } else {
+            transPill.setText("Chưa bật");
+            stylePill(transPill, 0x26FBBC05, 0xFFFDD663);
+            transBtn.setEnabled(true);
+            transBtn.setAlpha(1f);
+        }
     }
 
     private void refreshCirclet() {
@@ -487,6 +552,7 @@ public class MainActivity extends Activity {
             styleButton(toggleBtn, BLUE, 0, Color.WHITE, 0x40FFFFFF);
         }
         refreshCirclet();
+        refreshTranslate();
     }
 
     @Override

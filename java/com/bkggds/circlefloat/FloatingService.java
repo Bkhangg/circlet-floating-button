@@ -1,11 +1,10 @@
-package com.buddyapps.circletfloat;
+package com.bkggds.circlefloat;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
-import android.content.ComponentName;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
@@ -28,8 +27,9 @@ import android.widget.Toast;
  * A tap opens Circlet's MainActivity, which triggers Circle to Search.
  */
 public class FloatingService extends Service {
-    public static final String ACTION_SHOW = "com.buddyapps.circletfloat.SHOW";
-    public static final String ACTION_HIDE = "com.buddyapps.circletfloat.HIDE";
+    public static final String ACTION_SHOW = "com.bkggds.circlefloat.SHOW";
+    public static final String ACTION_HIDE = "com.bkggds.circlefloat.HIDE";
+    public static final String ACTION_TRANSLATE = "com.bkggds.circlefloat.TRANSLATE";
     public static final String PREFS = "float_prefs";
     public static final String KEY_ENABLED = "enabled";
     public static final String KEY_X = "x";
@@ -50,7 +50,9 @@ public class FloatingService extends Service {
     private float downRawX, downRawY;
     private int downX, downY;
     private boolean moved;
+    private boolean longFired;
     private int touchSlop;
+    private Runnable longPress;
 
     @Override
     public void onCreate() {
@@ -77,6 +79,9 @@ public class FloatingService extends Service {
         Intent hide = new Intent(this, FloatingService.class).setAction(ACTION_HIDE);
         PendingIntent hidePi = PendingIntent.getService(this, 1, hide,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        Intent trans = new Intent(this, FloatingService.class).setAction(ACTION_TRANSLATE);
+        PendingIntent transPi = PendingIntent.getService(this, 2, trans,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
         Notification.Builder b = new Notification.Builder(this, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_menu_search)
@@ -84,6 +89,8 @@ public class FloatingService extends Service {
                 .setContentText("Chạm nút nổi để mở Circle to Search")
                 .setContentIntent(openPi)
                 .setOngoing(true)
+                .addAction(new Notification.Action.Builder(
+                        android.R.drawable.ic_menu_edit, "Dịch màn hình", transPi).build())
                 .addAction(new Notification.Action.Builder(
                         android.R.drawable.ic_menu_close_clear_cancel, "Tắt nút nổi", hidePi).build());
         Notification n = b.build();
@@ -101,6 +108,12 @@ public class FloatingService extends Service {
             getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_ENABLED, false).apply();
             stopSelf();
             return START_NOT_STICKY;
+        }
+        if (ACTION_TRANSLATE.equals(action)) {
+            ScreenTranslator.translateNow(this);
+            if (bubble == null) showBubble();
+            running = bubble != null;
+            return START_STICKY;
         }
         getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_ENABLED, true).apply();
         startInForeground();
@@ -134,6 +147,16 @@ public class FloatingService extends Service {
         lp.y = y;
 
         bubble = new BubbleView(this);
+        longPress = new Runnable() {
+            @Override
+            public void run() {
+                if (!moved && bubble != null) {
+                    longFired = true;
+                    vibrate();
+                    ScreenTranslator.translateNow(FloatingService.this);
+                }
+            }
+        };
         bubble.setOnTouchListener(new View.OnTouchListener() {
             @Override
             public boolean onTouch(View v, MotionEvent ev) {
@@ -144,12 +167,18 @@ public class FloatingService extends Service {
                         downX = lp.x;
                         downY = lp.y;
                         moved = false;
+                        longFired = false;
+                        v.removeCallbacks(longPress);
+                        v.postDelayed(longPress, 450L);
                         v.animate().scaleX(0.92f).scaleY(0.92f).setDuration(70).start();
                         return true;
                     case MotionEvent.ACTION_MOVE: {
                         float dx = ev.getRawX() - downRawX;
                         float dy = ev.getRawY() - downRawY;
-                        if (!moved && Math.hypot(dx, dy) > touchSlop) moved = true;
+                        if (!moved && Math.hypot(dx, dy) > touchSlop) {
+                            moved = true;
+                            v.removeCallbacks(longPress);
+                        }
                         if (moved) {
                             DisplayMetrics m = getResources().getDisplayMetrics();
                             lp.x = clamp(downX + Math.round(dx), 0,
@@ -164,15 +193,17 @@ public class FloatingService extends Service {
                         return true;
                     }
                     case MotionEvent.ACTION_UP: {
+                        v.removeCallbacks(longPress);
                         v.animate().scaleX(1f).scaleY(1f).setDuration(90).start();
-                        if (!moved) {
-                            trigger();
-                        } else {
+                        if (moved) {
                             snapToEdge();
+                        } else if (!longFired) {
+                            trigger();
                         }
                         return true;
                     }
                     case MotionEvent.ACTION_CANCEL:
+                        v.removeCallbacks(longPress);
                         v.animate().scaleX(1f).scaleY(1f).setDuration(90).start();
                         return true;
                 }
@@ -205,25 +236,10 @@ public class FloatingService extends Service {
 
     private void trigger() {
         vibrate();
-        Intent explicit = new Intent(Intent.ACTION_MAIN);
-        explicit.setComponent(new ComponentName(CIRCLET_PKG, CIRCLET_MAIN));
-        explicit.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
-        try {
-            startActivity(explicit);
-            return;
-        } catch (Exception ignored) {
+        if (!ScreenTranslator.launchCirclet(this)) {
+            Toast.makeText(this, "Chưa tìm thấy Circlet trên máy. Hãy cài Circlet trước.",
+                    Toast.LENGTH_SHORT).show();
         }
-        try {
-            Intent launch = getPackageManager().getLaunchIntentForPackage(CIRCLET_PKG);
-            if (launch != null) {
-                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
-                startActivity(launch);
-                return;
-            }
-        } catch (Exception ignored) {
-        }
-        Toast.makeText(this, "Chưa tìm thấy Circlet trên máy. Hãy cài Circlet trước.",
-                Toast.LENGTH_SHORT).show();
     }
 
     private void vibrate() {

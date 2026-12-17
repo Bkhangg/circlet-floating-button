@@ -1,4 +1,4 @@
-package com.buddyapps.circletfloat;
+package com.bkggds.circlefloat;
 
 import android.content.Context;
 import android.graphics.Canvas;

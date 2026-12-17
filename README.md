@@ -22,6 +22,7 @@
 - 📳 **Rung nhẹ** khi chạm nút.
 - 🔁 **Tự bật lại sau khi khởi động lại máy** nếu bạn đã bật trước đó.
 - 🔔 **Tắt nhanh** từ thông báo hoặc từ nút trong app.
+- 🌐 **Dịch màn hình ngay**: bấm **Dịch màn hình ngay** trong app, **giữ lâu** nút nổi hoặc chọn **Dịch màn hình** ở thông báo — app mở Circle to Search qua Circlet rồi tự bấm nút **Dịch** trong Circle to Search (cần bật quyền Trợ năng cho app).
 - 🎨 **Giao diện tối** với thẻ trạng thái, trạng thái Circlet (đã cài/chưa cài, phiên bản), nút mở Circle to Search ngay và nút tải Circlet từ GitHub của tác giả.
 - 🪶 **Nhẹ**: plain Java, không AndroidX/Kotlin, không quảng cáo, không analytics, không quyền Internet.
 
@@ -44,15 +45,28 @@
 
 > Trong app cũng có nút **Tải Circlet từ GitHub** và **Mở Circle to Search ngay** (khi Circlet đã được cài).
 
+### Bật quyền Trợ năng cho tính năng Dịch màn hình (tùy chọn)
+
+Tính năng **Dịch màn hình** cần một accessibility service của app để bấm nút **Dịch** trong Circle to Search thay bạn:
+
+1. Trong app, bấm **Dịch màn hình ngay** → chọn **Cài đặt ứng dụng** → bấm **⋮ (3 chấm)** → **Cho phép cài đặt bị hạn chế** (Android 13+ hỏi bước này với app cài từ APK).
+2. Quay lại app → bấm **Dịch màn hình ngay** → chọn **Trợ năng** → **Ứng dụng đã tải xuống** → bật **Dịch màn hình · Nút nổi Circlet**.
+3. Quay lại app: mục **DỊCH MÀN HÌNH** sẽ hiện **Đã bật**.
+
+App chỉ dùng quyền này khi bạn bấm dịch: tìm nút **Dịch** trong cửa sổ của Google rồi bấm vào đó, không đọc, không lưu và không gửi nội dung màn hình đi đâu (app không có quyền Internet).
+
 ## Hướng dẫn sử dụng
 
 | Thao tác | Kết quả |
 | --- | --- |
 | **Chạm** nút tròn 4 màu | Mở Circle to Search (gọi Circlet → Google) |
+| **Giữ lâu** nút tròn | Dịch màn hình ngay: mở Circle to Search và tự bấm nút **Dịch** |
 | **Giữ & kéo** nút | Di chuyển nút đến bất kỳ đâu |
 | **Thả gần mép trái/phải** | Nút bám cạnh trái/phải, lưu vị trí |
+| **Dịch màn hình ngay** (trong app) | Mở Circle to Search và tự bấm nút **Dịch** (cần quyền Trợ năng) |
 | **Tắt** trong app | Mở app → bấm **Tắt nút nổi** |
 | **Tắt** từ thông báo | Kéo thông báo → bấm **Tắt nút nổi** |
+| **Dịch** từ thông báo | Kéo thông báo → bấm **Dịch màn hình** |
 | Khởi động lại máy | Nút tự bật lại nếu trước đó đang bật |
 
 **Mẹo:**
@@ -70,16 +84,20 @@
 | `POST_NOTIFICATIONS` | Hiện thông báo điều khiển nút nổi |
 | `RECEIVE_BOOT_COMPLETED` | Tự bật lại nút sau khi khởi động lại máy |
 | `VIBRATE` | Rung nhẹ khi chạm nút |
+| Accessibility service (tùy chọn, bạn tự bật) | Tìm và bấm nút **Dịch** trong Circle to Search khi bạn chọn dịch màn hình |
 
 - **Không có quyền `INTERNET`** → app không thể gửi dữ liệu đi đâu, không quảng cáo, không theo dõi.
 - Không cần root, không dùng Shizuku trực tiếp (Shizuku chỉ là tính năng tùy chọn của Circlet).
 - Khi chạm nút, app chỉ mở `io.github.ankitchanki.circlet.ui.activity.MainActivity` (activity công khai của Circlet).
+- Accessibility service chỉ hoạt động vài giây ngay sau khi bạn bấm **Dịch màn hình**, chỉ xem các cửa sổ của Google app để tìm nút **Dịch** rồi bấm; không thu thập hay truyền dữ liệu.
 
 ## Cách hoạt động
 
 - `FloatingService` là foreground service loại `specialUse`, thêm `BubbleView` vào `WindowManager` với `TYPE_APPLICATION_OVERLAY`.
 - `BubbleView` tự vẽ hình tròn trắng và vòng 4 màu kiểu Google bằng `Canvas`.
 - Chạm nút → gửi intent tới `MainActivity` của Circlet (fallback sang launch intent của package nếu cần).
+- `ScreenTranslator` gom phần mở Circlet và luồng **Dịch màn hình**: nếu quyền Trợ năng đã bật, nó mở Circlet rồi báo `TranslateService` chờ nút **Dịch**.
+- `TranslateService` (accessibility service tùy chọn) quét các cửa sổ của Google app trong vài giây, tìm nút có nhãn **Dịch / Translate** trong Circle to Search rồi bấm; nếu không thấy sẽ báo để bạn tự bấm.
 - Vị trí nút được lưu trong `SharedPreferences` (`float_prefs`).
 - `BootReceiver` khôi phục nút sau `BOOT_COMPLETED`.
 
@@ -90,13 +108,17 @@ AndroidManifest.xml
 app.properties                      versionCode, versionName, minSdk
 res/
   values/colors.xml
+  values/strings.xml                mô tả quyền Trợ năng
+  xml/accessibility_service_config.xml
   drawable/ic_launcher_foreground.xml
   mipmap-anydpi-v26/ic_launcher.xml
-java/com/buddyapps/circletfloat/
+java/com/bkggds/circlefloat/
   MainActivity.java                 giao diện điều khiển
-  FloatingService.java              service nút nổi
+  FloatingService.java              service nút nổi (chạm, giữ lâu, kéo)
   BubbleView.java                   vẽ nút nổi 4 màu
   BootReceiver.java                 tự bật sau reboot
+  ScreenTranslator.java             mở Circlet + luồng dịch màn hình
+  TranslateService.java             accessibility service bấm nút Dịch
 build.sh                            build APK không cần Gradle
 docs/logo.svg
 ```
