@@ -27,13 +27,13 @@ This app **does not need Circlet**: it triggers Google's Circle to Search direct
 
 ## Features
 
-- 🔵 **4-colour floating button** always on top of other apps; tap it to translate the screen right away via Circle to Search (with Accessibility enabled) — **no Circlet needed**.
+- 🔵 **Glossy 4-colour floating button**: a white glass-like disc with a rounded Google-style 4-colour ring and soft shadow always on top of other apps; tapping it plays an expanding four-colour ring ripple, then translates the screen right away via Circle to Search (with Accessibility enabled) — **no Circlet needed**.
 - ✋ **Drag to move**, drop near the left/right edge to **snap to the edge**; the position is remembered between sessions.
 - 🌐 **In-app language**: English, Tiếng Việt or System default. **System default** follows the phone language and also localizes the launcher app name (`Circlet Floating Button` / `Nút nổi Circlet`) and every screen, toast, notification and Quick Settings tile.
 - 🌗 **Auto / Day / Night appearance**: in Settings choose Auto (follows the phone's day/night mode), Day or Night. Light and dark Material You palettes (dynamic on Android 12+) adapt colours, surfaces and status-bar icons.
 - 🎚️ **iOS-style switches**: the floating button and **Translate right on tap** use animated green/grey iOS-style switches with a sliding white knob.
-- ↩️ **Back goes to the previous page**: pressing Back walks back through the pages you opened before leaving the app (for example Overview → Settings → About → Back → Settings → Back → Overview).
-- ❤️ **Credit footer**: “Build with ❤️ by BKggDs” in the bottom corner of the screen.
+- ↩️ **Back goes to the previous page, then exits**: pressing Back walks back through the pages you opened before leaving the app (for example Overview → Settings → About → Back → Settings → Back → Overview); pressing Back at Overview closes the app.
+- ❤️ **Credit footer**: “Build with ❤️ by BKggDs” centered at the bottom of every screen.
 - 📳 **Light vibration** when you tap the button.
 - 🔁 **Restores itself after a restart** if it was on before.
 - 🔔 **Turn off quickly** from the notification, from the button in the app, or from the **Quick Settings tile**.
@@ -135,14 +135,14 @@ Open **☰ → Settings / Cài đặt → Appearance / Giao diện**:
 
 - `FloatingService` is a `specialUse` foreground service that adds `BubbleView` to `WindowManager` with `TYPE_APPLICATION_OVERLAY`.
 - `CircleTileService` is the Quick Settings tile (`TileService`): tap to toggle the floating button and refresh its state (if overlay permission is missing it opens the app to grant it).
-- `BubbleView` draws the white circle and Google-style 4-colour ring itself using `Canvas`.
+- `BubbleView` draws the glossy white disc, soft shadow, rounded four-colour ring and the expanding coloured ripple shown when a search starts, all with `Canvas`.
 - `CircleSearchTrigger` calls `IVoiceInteractionManagerService.showSessionFromSession(null, bundle, 7)` directly (Android 14+ adds `"hyperOS_home"`) with `omni.entry_point = 1`, retrying up to 3 times; only if that still fails and Circlet is installed does it fall back to Circlet.
 - `ScreenTranslator` groups opening Circle to Search and the **Translate screen** flow: if Accessibility is enabled it tells `TranslateService` to wait for the **Translate** chip in Google's window.
 - `TranslateService` (optional accessibility service) scans Google app windows for a few seconds, finds the **Translate / Dịch** chip in Circle to Search and taps it; if not found it shows a hint to tap it yourself.
-- `LocaleHelper` stores the language choice in `SharedPreferences` (`float_prefs`), wraps service contexts and on Android 13+ calls `LocaleManager.setApplicationLocales`, so resources and the app label switch language.
+- `LocaleHelper` stores the language choice in `SharedPreferences` (`float_prefs`), wraps service contexts and on Android 13+ calls `LocaleManager.setApplicationLocales`, so resources and the app label switch language; the system handles the single recreation instead of the app recreating twice.
 - `ThemeHelper` stores the appearance choice (`system` / `light` / `dark`) in `float_prefs`; `MainActivity` resolves a light or dark Material palette (dynamic on Android 12+) and matching status-bar icon appearance.
 - `IosSwitch` (inside `MainActivity`) draws the animated iOS-style switch with a grey/green track and white knob for both the floating button and Translate-on-tap controls.
-- `MainActivity` is localized with string resources (`res/values/` English, `res/values-vi/` Vietnamese), keeps a page history so Back returns to the previously opened page, restores the page and history across `recreate()` and registers an `OnBackInvokedCallback` on Android 13+, and handles system bar insets.
+- `MainActivity` is localized with string resources (`res/values/` English, `res/values-vi/` Vietnamese), keeps a page history so Back returns to the previously opened page, clears that history when Overview is opened so Back at Overview exits the app, restores the page and history across `recreate()` and registers an `OnBackInvokedCallback` on Android 13+, repaints the window with the current surface colour before recreating so language/theme switches do not flash, and handles system bar insets.
 - The button position is saved in `SharedPreferences` (`float_prefs`).
 - `BootReceiver` restores the button after `BOOT_COMPLETED`.
 
@@ -227,13 +227,13 @@ App **độc lập, không cần cài Circlet**: app tự gọi thẳng Circle t
 
 ## Tính năng
 
-- 🔵 **Nút nổi 4 màu** luôn trên các ứng dụng khác, chạm là dịch màn hình ngay qua Circle to Search (khi đã bật quyền Trợ năng) — **không cần Circlet**.
+- 🔵 **Nút nổi 4 màu bóng**: đĩa trắng như kính, vòng 4 màu kiểu Google bo tròn và bóng đổ mềm luôn nằm trên các ứng dụng khác; chạm vào sẽ hiện hiệu ứng vòng tròn 4 màu lan rộng rồi dịch màn hình ngay qua Circle to Search (khi đã bật quyền Trợ năng) — **không cần Circlet**.
 - ✋ **Kéo để di chuyển**, thả gần mép trái/phải để **bám cạnh**; vị trí được ghi nhớ giữa các lần dùng.
 - 🌐 **Đổi ngôn ngữ trong app**: English, Tiếng Việt hoặc Theo hệ thống. **Theo hệ thống** sẽ tự động theo ngôn ngữ của máy, đồng thời đổi cả tên ứng dụng ngoài màn hình chính (`Circlet Floating Button` / `Nút nổi Circlet`) và toàn bộ giao diện, thông báo, toast, ô Quick Settings, nhãn Trợ năng.
 - 🌗 **Giao diện Tự động / Sáng / Tối**: trong Cài đặt chọn Tự động (theo chế độ sáng/tối của máy), Sáng hoặc Tối. Bảng màu Material You sáng/tối (động trên Android 12+) thay đổi màu nền, bề mặt và icon thanh trạng thái cho phù hợp.
 - 🎚️ **Công tắc kiểu iOS**: nút bật/tắt nút nổi và **Dịch ngay khi chạm** dùng công tắc kiểu iOS màu xanh/xám có núm trắng trượt mượt.
-- ↩️ **Bấm Back quay về trang trước đó**: bấm Back sẽ lần lượt quay lại các trang đã mở trước khi thoát app (ví dụ Tổng quan → Cài đặt → Về ứng dụng → Back → Cài đặt → Back → Tổng quan).
-- ❤️ **Dòng ghi công**: “Build with ❤️ by BKggDs” ở góc dưới màn hình.
+- ↩️ **Bấm Back quay về trang trước đó rồi thoát**: bấm Back sẽ lần lượt quay lại các trang đã mở trước khi thoát app (ví dụ Tổng quan → Cài đặt → Về ứng dụng → Back → Cài đặt → Back → Tổng quan); bấm Back ở Tổng quan sẽ đóng app.
+- ❤️ **Dòng ghi công**: “Build with ❤️ by BKggDs” căn giữa ở dưới màn hình mọi trang.
 - 📳 **Rung nhẹ** khi chạm nút.
 - 🔁 **Tự bật lại sau khi khởi động lại máy** nếu bạn đã bật trước đó.
 - 🔔 **Tắt nhanh** từ thông báo, từ nút trong app hoặc từ **ô Quick Settings**.
@@ -335,14 +335,14 @@ Mở **☰ → Cài đặt → Giao diện**:
 
 - `FloatingService` là foreground service loại `specialUse`, thêm `BubbleView` vào `WindowManager` với `TYPE_APPLICATION_OVERLAY`.
 - `CircleTileService` là Quick Settings tile (`TileService`): bấm để bật/tắt nút nổi, tự cập nhật trạng thái sau mỗi lần bật/tắt (nếu thiếu quyền hiển thị trên ứng dụng khác thì mở app để cấp quyền).
-- `BubbleView` tự vẽ hình tròn trắng và vòng 4 màu kiểu Google bằng `Canvas`.
+- `BubbleView` tự vẽ đĩa trắng bóng, bóng đổ mềm, vòng 4 màu bo tròn và hiệu ứng vòng tròn 4 màu lan rộng mỗi khi bắt đầu tìm kiếm, tất cả bằng `Canvas`.
 - `CircleSearchTrigger` gọi thẳng `IVoiceInteractionManagerService.showSessionFromSession(null, bundle, 7)` (Android 14+ thêm tham số `"hyperOS_home"`) với `omni.entry_point = 1`, thử lại tối đa 3 lần; nếu vẫn thất bại và máy có Circlet thì mới mở Circlet dự phòng.
 - `ScreenTranslator` gom phần mở Circle to Search và luồng **Dịch màn hình**: nếu quyền Trợ năng đã bật, nó báo `TranslateService` chờ nút **Dịch** trong cửa sổ Google.
 - `TranslateService` (accessibility service tùy chọn) quét các cửa sổ của Google app trong vài giây, tìm nút có nhãn **Dịch / Translate** trong Circle to Search rồi bấm; nếu không thấy sẽ báo để bạn tự bấm.
-- `LocaleHelper` lưu lựa chọn ngôn ngữ trong `SharedPreferences` (`float_prefs`), bọc context của các service và trên Android 13+ gọi `LocaleManager.setApplicationLocales` để tài nguyên và tên ứng dụng đổi ngôn ngữ theo.
+- `LocaleHelper` lưu lựa chọn ngôn ngữ trong `SharedPreferences` (`float_prefs`), bọc context của các service và trên Android 13+ gọi `LocaleManager.setApplicationLocales` để tài nguyên và tên ứng dụng đổi ngôn ngữ theo; hệ thống tự tạo lại activity đúng một lần thay vì app tạo lại hai lần.
 - `ThemeHelper` lưu lựa chọn giao diện (`system` / `light` / `dark`) trong `float_prefs`; `MainActivity` chọn bảng màu Material sáng hoặc tối (động trên Android 12+) và màu icon thanh trạng thái tương ứng.
 - `IosSwitch` (trong `MainActivity`) vẽ công tắc kiểu iOS có hiệu ứng trượt cho cả nút nổi và Dịch ngay khi chạm.
-- `MainActivity` dùng chuỗi tài nguyên (`res/values/` tiếng Anh, `res/values-vi/` tiếng Việt), lưu lịch sử trang để nút Back quay về trang trước, giữ trang và lịch sử khi `recreate()`, đăng ký `OnBackInvokedCallback` trên Android 13+ và tự xử lý inset thanh hệ thống.
+- `MainActivity` dùng chuỗi tài nguyên (`res/values/` tiếng Anh, `res/values-vi/` tiếng Việt), lưu lịch sử trang để nút Back quay về trang trước, xoá lịch sử khi mở Tổng quan để bấm Back ở Tổng quan thoát app, giữ trang và lịch sử khi `recreate()`, đăng ký `OnBackInvokedCallback` trên Android 13+, tô lại nền cửa sổ bằng màu bề mặt hiện tại trước khi tạo lại để đổi ngôn ngữ/giao diện không bị chớp, và tự xử lý inset thanh hệ thống.
 - Vị trí nút được lưu trong `SharedPreferences` (`float_prefs`).
 - `BootReceiver` khôi phục nút sau `BOOT_COMPLETED`.
 

@@ -68,7 +68,7 @@ public class FloatingService extends Service {
     public void onCreate() {
         super.onCreate();
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
-        bubbleSize = Math.round(58f * getResources().getDisplayMetrics().density);
+        bubbleSize = Math.round(64f * getResources().getDisplayMetrics().density);
         touchSlop = android.view.ViewConfiguration.get(this).getScaledTouchSlop();
         createChannel();
     }
@@ -171,6 +171,7 @@ public class FloatingService extends Service {
                 if (!moved && bubble != null) {
                     longFired = true;
                     vibrate();
+                    bubble.pulse();
                     ScreenTranslator.translateNow(FloatingService.this);
                 }
             }
@@ -254,6 +255,7 @@ public class FloatingService extends Service {
 
     private void trigger() {
         vibrate();
+        if (bubble != null) bubble.pulse();
         boolean tapTranslate = getSharedPreferences(PREFS, MODE_PRIVATE)
                 .getBoolean(KEY_TAP_TRANSLATE, true);
         boolean acc = ScreenTranslator.isAccessibilityEnabled(this);

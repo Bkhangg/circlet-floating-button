@@ -16,6 +16,7 @@ import android.graphics.Color;
 import android.graphics.Insets;
 import android.graphics.Paint;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
@@ -578,6 +579,12 @@ public class MainActivity extends Activity {
         boolean dark = ThemeHelper.isDark(this);
         resolvePalette(dark);
         prefs = getSharedPreferences(FloatingService.PREFS, MODE_PRIVATE);
+        // Paint the window with our own surface colour before the first frame so
+        // recreating (language/theme switch) never flashes black or bright white.
+        try {
+            getWindow().setBackgroundDrawable(new ColorDrawable(cSurface));
+        } catch (Exception ignored) {
+        }
 
         // Always draw edge-to-edge and handle the system bar insets ourselves, so the
         // app bar never sits underneath the status bar / clock.
@@ -664,13 +671,14 @@ public class MainActivity extends Activity {
 
         // --- small build credit in the bottom corner ---
         buildFooter = label(getString(R.string.build_by), 11, alpha(cOnSurfaceVariant, 0.75f), false);
-        buildFooter.setGravity(Gravity.END);
+        buildFooter.setGravity(Gravity.CENTER);
         buildFooter.setClickable(false);
         buildFooter.setFocusable(false);
         footerLp = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM | Gravity.END);
-        footerLp.rightMargin = dp(18);
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        footerLp.leftMargin = dp(16);
+        footerLp.rightMargin = dp(16);
         footerLp.bottomMargin = dp(10);
         rootFrame.addView(buildFooter, footerLp);
 
@@ -732,6 +740,7 @@ public class MainActivity extends Activity {
             if (history != null) pageHistory.addAll(history);
         }
         int startPage = saved != null ? saved.getInt(STATE_PAGE, 0) : 0;
+        if (startPage == 0) pageHistory.clear();
         selectPage(Math.max(0, Math.min(4, startPage)), false);
         rootFrame.requestApplyInsets();
     }
@@ -752,7 +761,8 @@ public class MainActivity extends Activity {
             scroll.setPadding(left, dp(4), right, dp(12) + bottom + dp(22));
         }
         if (footerLp != null) {
-            footerLp.rightMargin = dp(18) + right;
+            footerLp.leftMargin = dp(16) + left;
+            footerLp.rightMargin = dp(16) + right;
             footerLp.bottomMargin = dp(10) + bottom;
         }
         if (drawer != null) {
@@ -903,7 +913,13 @@ public class MainActivity extends Activity {
 
     private void selectPageAndClose(int page) {
         closeDrawer();
-        if (page != currentPage) pageHistory.add(currentPage);
+        if (page == 0) {
+            // Overview is the root: Back from here leaves the app instead of
+            // jumping back to a page visited earlier.
+            pageHistory.clear();
+        } else if (page != currentPage) {
+            pageHistory.add(currentPage);
+        }
         selectPage(page, true);
     }
 
@@ -1162,14 +1178,26 @@ public class MainActivity extends Activity {
     private void onThemeSelected(String theme) {
         if (theme.equals(ThemeHelper.getTheme(this))) return;
         ThemeHelper.setTheme(this, theme);
-        recreate();
+        recreateSmoothly();
     }
 
     private void onLanguageSelected(String lang) {
         if (lang.equals(LocaleHelper.getLanguage(this))) return;
-        LocaleHelper.setLanguage(this, lang);
+        boolean systemRecreate = LocaleHelper.setLanguage(this, lang);
         CircleTileService.refresh(this);
+        if (!systemRecreate) recreateSmoothly();
+    }
+
+    private void recreateSmoothly() {
+        try {
+            getWindow().setBackgroundDrawable(new ColorDrawable(cSurface));
+        } catch (Exception ignored) {
+        }
         recreate();
+        try {
+            overridePendingTransition(0, 0);
+        } catch (Exception ignored) {
+        }
     }
 
     private void refreshSettings() {

@@ -47,7 +47,12 @@ final class LocaleHelper {
         }
     }
 
-    static void setLanguage(Context c, String lang) {
+    /**
+     * Save the language choice. On Android 13+ the locale is applied through
+     * LocaleManager, which recreates the activity itself; returns true in that
+     * case so callers do not trigger a second recreate (which caused a flash).
+     */
+    static boolean setLanguage(Context c, String lang) {
         SharedPreferences sp = c.getSharedPreferences(FloatingService.PREFS, Context.MODE_PRIVATE);
         sp.edit().putString(KEY_LANG, lang).apply();
         if (Build.VERSION.SDK_INT >= 33) {
@@ -58,9 +63,11 @@ final class LocaleHelper {
                             ? LocaleList.getEmptyLocaleList()
                             : LocaleList.forLanguageTags(lang);
                     lm.setApplicationLocales(list);
+                    return true;
                 }
             } catch (Exception ignored) {
             }
         }
+        return false;
     }
 }
