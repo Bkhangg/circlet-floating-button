@@ -23,6 +23,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.animation.AccelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.Button;
@@ -58,7 +59,8 @@ public class MainActivity extends Activity {
     private static final int BTN_OUTLINED = 2;
 
     private SharedPreferences prefs;
-    private TextView permPill, statePill, assistantPill, transPill, tapModePill;
+    private TextView permPill, statePill, assistantPill, transPill;
+    private TextView stateSubtitle, tapModeSubtitle;
     private Button toggleBtn, transBtn;
     private LinearLayout circletActions;
     private Switch tapTranslateSwitch;
@@ -68,7 +70,9 @@ public class MainActivity extends Activity {
     private LinearLayout drawer;
     private LinearLayout pageContainer;
     private ScrollView scroll;
+    private LinearLayout topBar;
     private TextView topTitle;
+    private int insetTop, insetBottom, insetLeft, insetRight;
     private TextView navOverview, navGuide, navPrivacy, navAbout;
     private boolean drawerOpen;
     private int currentPage = 0;
@@ -296,8 +300,8 @@ public class MainActivity extends Activity {
     private LinearLayout card() {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setPadding(dp(20), dp(18), dp(20), dp(20));
-        c.setBackground(roundBg(cSurfaceContainer, 26f, 1f, alpha(cOutlineVariant, 0.28f)));
+        c.setPadding(dp(18), dp(16), dp(18), dp(18));
+        c.setBackground(roundBg(cSurfaceContainer, 24f, 1f, alpha(cOutlineVariant, 0.28f)));
         return c;
     }
 
@@ -393,25 +397,6 @@ public class MainActivity extends Activity {
         return sw;
     }
 
-    private LinearLayout switchRow(String title, String subtitle, Switch sw) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, dp(12), 0, dp(8));
-
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.addView(label(title, 16, cOnSurface, true));
-        TextView d = label(subtitle, 13, cOnSurfaceVariant, false);
-        d.setPadding(0, dp(3), dp(10), 0);
-        col.addView(d);
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        row.addView(col, cp);
-        row.addView(sw);
-        return row;
-    }
-
     /** Simple three-line hamburger icon inside a tonal circular icon button. */
     private class MenuIconView extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -469,10 +454,31 @@ public class MainActivity extends Activity {
         resolvePalette();
         prefs = getSharedPreferences(FloatingService.PREFS, MODE_PRIVATE);
 
+        // Always draw edge-to-edge and handle the system bar insets ourselves, so the
+        // app bar never sits underneath the status bar / clock.
         Window w = getWindow();
-        w.setStatusBarColor(cSurface);
-        w.setNavigationBarColor(cSurface);
-        w.getDecorView().setSystemUiVisibility(0);
+        if (Build.VERSION.SDK_INT >= 30) {
+            w.setDecorFitsSystemWindows(false);
+            try {
+                WindowInsetsController ctrl = w.getInsetsController();
+                if (ctrl != null) {
+                    ctrl.setSystemBarsAppearance(0,
+                            WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+                }
+            } catch (Exception ignored) {
+            }
+        } else {
+            w.getDecorView().setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        }
+        w.setStatusBarColor(Color.TRANSPARENT);
+        w.setNavigationBarColor(Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= 29) {
+            w.setNavigationBarContrastEnforced(false);
+        }
 
         rootFrame = new FrameLayout(this);
         rootFrame.setBackgroundColor(cSurface);
@@ -481,7 +487,7 @@ public class MainActivity extends Activity {
         base.setOrientation(LinearLayout.VERTICAL);
 
         // --- top app bar ---
-        LinearLayout topBar = new LinearLayout(this);
+        topBar = new LinearLayout(this);
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
         topBar.setPadding(dp(12), dp(8), dp(16), dp(8));
@@ -513,27 +519,12 @@ public class MainActivity extends Activity {
         scroll.setFillViewport(true);
         scroll.setClipToPadding(false);
         scroll.setBackgroundColor(Color.TRANSPARENT);
-        final int baseTop = dp(8);
-        scroll.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
-            @Override
-            public WindowInsets onApplyWindowInsets(View v, WindowInsets in) {
-                int top, bottom;
-                if (Build.VERSION.SDK_INT >= 30) {
-                    Insets bars = in.getInsets(WindowInsets.Type.systemBars());
-                    top = baseTop + bars.top;
-                    bottom = bars.bottom;
-                } else {
-                    top = baseTop + in.getSystemWindowInsetTop();
-                    bottom = in.getSystemWindowInsetBottom();
-                }
-                v.setPadding(0, top, 0, bottom);
-                return in;
-            }
-        });
+        scroll.setPadding(0, dp(4), 0, dp(12));
+        scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
 
         pageContainer = new LinearLayout(this);
         pageContainer.setOrientation(LinearLayout.VERTICAL);
-        pageContainer.setPadding(dp(16), dp(6), dp(16), dp(28));
+        pageContainer.setPadding(dp(16), dp(4), dp(16), dp(24));
         scroll.addView(pageContainer, new ScrollView.LayoutParams(
                 ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
         base.addView(scroll, new LinearLayout.LayoutParams(
@@ -562,14 +553,54 @@ public class MainActivity extends Activity {
         dlp.topMargin = 0;
         rootFrame.addView(drawer, dlp);
 
+        rootFrame.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @Override
+            public WindowInsets onApplyWindowInsets(View v, WindowInsets in) {
+                int top, bottom, left, right;
+                if (Build.VERSION.SDK_INT >= 30) {
+                    Insets bars = in.getInsets(
+                            WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                    top = bars.top;
+                    bottom = bars.bottom;
+                    left = bars.left;
+                    right = bars.right;
+                } else {
+                    top = in.getSystemWindowInsetTop();
+                    bottom = in.getSystemWindowInsetBottom();
+                    left = in.getSystemWindowInsetLeft();
+                    right = in.getSystemWindowInsetRight();
+                }
+                applyInsets(top, bottom, left, right);
+                return in;
+            }
+        });
+
         setContentView(rootFrame);
         selectPage(0, false);
+        rootFrame.requestApplyInsets();
+    }
+
+    /** Place the app bar, page area and drawer clear of the status/navigation bars. */
+    private void applyInsets(int top, int bottom, int left, int right) {
+        insetTop = top;
+        insetBottom = bottom;
+        insetLeft = left;
+        insetRight = right;
+        if (topBar != null) {
+            topBar.setPadding(dp(12) + left, dp(8) + top, dp(16) + right, dp(8));
+        }
+        if (scroll != null) {
+            scroll.setPadding(left, dp(4), right, dp(12) + bottom);
+        }
+        if (drawer != null) {
+            drawer.setPadding(dp(12) + left, dp(24) + top, dp(12) + right, dp(18) + bottom);
+        }
     }
 
     private LinearLayout buildDrawer() {
         LinearLayout d = new LinearLayout(this);
         d.setOrientation(LinearLayout.VERTICAL);
-        d.setPadding(dp(12), dp(30), dp(12), dp(18));
+        d.setPadding(dp(12), dp(24), dp(12), dp(18));
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.RECTANGLE);
         bg.setColor(cSurfaceLow);
@@ -710,7 +741,8 @@ public class MainActivity extends Activity {
         styleNav(navPrivacy, page == 2);
         styleNav(navAbout, page == 3);
 
-        permPill = statePill = assistantPill = transPill = tapModePill = null;
+        permPill = statePill = assistantPill = transPill = null;
+        stateSubtitle = tapModeSubtitle = null;
         toggleBtn = transBtn = null;
         circletActions = null;
         tapTranslateSwitch = null;
@@ -728,28 +760,30 @@ public class MainActivity extends Activity {
     // ---------- pages ----------
 
     private void buildOverview() {
-        // status card
-        LinearLayout statusCard = card();
-        pageContainer.addView(statusCard, lp(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 0, dp(8), 0, 0));
-        statusCard.addView(sectionTitle("TRẠNG THÁI"));
+        // 1) Floating button: state + primary on/off action + overlay permission
+        LinearLayout floatCard = card();
+        pageContainer.addView(floatCard, lp(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 0, dp(4), 0, 0));
+        floatCard.addView(sectionTitle("NÚT NỔI"));
 
-        permPill = pill("Chưa cấp");
-        statusCard.addView(statusRow("Hiển thị trên ứng dụng khác", permPill));
+        LinearLayout headRow = new LinearLayout(this);
+        headRow.setOrientation(LinearLayout.HORIZONTAL);
+        headRow.setGravity(Gravity.CENTER_VERTICAL);
 
-        statusCard.addView(divider(), lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(1),
-                0, dp(12), 0, dp(12)));
+        LinearLayout headCol = new LinearLayout(this);
+        headCol.setOrientation(LinearLayout.VERTICAL);
+        headCol.addView(label("Nút nổi trên màn hình", 16, cOnSurface, true));
+        stateSubtitle = label("Chạm nút để dịch màn hình ngay", 13, cOnSurfaceVariant, false);
+        stateSubtitle.setLineSpacing(dp(2), 1f);
+        stateSubtitle.setPadding(0, dp(3), dp(10), 0);
+        headCol.addView(stateSubtitle);
+        headRow.addView(headCol, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         statePill = pill("Đang tắt");
-        statusCard.addView(statusRow("Nút nổi trên màn hình", statePill));
+        headRow.addView(statePill);
+        floatCard.addView(headRow);
 
-        statusCard.addView(divider(), lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(1),
-                0, dp(12), 0, dp(12)));
-
-        tapModePill = pill("Dịch ngay");
-        statusCard.addView(statusRow("Chạm nút nổi", tapModePill));
-
-        // primary toggle
         toggleBtn = makeButton("Bật nút nổi", BTN_FILLED);
         toggleBtn.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -757,13 +791,60 @@ public class MainActivity extends Activity {
                 onToggle();
             }
         });
-        pageContainer.addView(toggleBtn, lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(54),
+        floatCard.addView(toggleBtn, lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(50),
                 0, dp(16), 0, 0));
 
-        // Circle to Search card
+        floatCard.addView(divider(), lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(1),
+                0, dp(16), 0, dp(12)));
+
+        permPill = pill("Chưa cấp");
+        floatCard.addView(statusRow("Hiển thị trên ứng dụng khác", permPill));
+
+        // 2) Tap behaviour + translate
+        LinearLayout tapCard = card();
+        pageContainer.addView(tapCard, lp(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 0, dp(12), 0, 0));
+        tapCard.addView(sectionTitle("CHẠM NÚT NỔI"));
+
+        LinearLayout swRow = new LinearLayout(this);
+        swRow.setOrientation(LinearLayout.HORIZONTAL);
+        swRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout swCol = new LinearLayout(this);
+        swCol.setOrientation(LinearLayout.VERTICAL);
+        swCol.addView(label("Dịch ngay khi chạm", 16, cOnSurface, true));
+        tapModeSubtitle = label("Tự bấm \"Dịch\" trong Circle to Search", 13, cOnSurfaceVariant, false);
+        tapModeSubtitle.setLineSpacing(dp(2), 1f);
+        tapModeSubtitle.setPadding(0, dp(3), dp(12), 0);
+        swCol.addView(tapModeSubtitle);
+        swRow.addView(swCol, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        tapTranslateSwitch = m3Switch();
+        tapTranslateSwitch.setChecked(prefs.getBoolean(FloatingService.KEY_TAP_TRANSLATE, true));
+        attachSwitchListener();
+        swRow.addView(tapTranslateSwitch);
+        tapCard.addView(swRow);
+
+        tapCard.addView(divider(), lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(1),
+                0, dp(14), 0, dp(12)));
+
+        transPill = pill("Chưa bật");
+        tapCard.addView(statusRow("Quyền Trợ năng", transPill));
+
+        transBtn = makeButton("Dịch màn hình ngay", BTN_TONAL);
+        transBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                onTranslate();
+            }
+        });
+        tapCard.addView(transBtn, lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(48),
+                0, dp(14), 0, 0));
+
+        // 3) Circle to Search
         LinearLayout circletCard = card();
         pageContainer.addView(circletCard, lp(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 0, dp(14), 0, 0));
+                LinearLayout.LayoutParams.WRAP_CONTENT, 0, dp(12), 0, 0));
         circletCard.addView(sectionTitle("CIRCLE TO SEARCH"));
 
         assistantPill = pill("Đang kiểm tra");
@@ -776,37 +857,9 @@ public class MainActivity extends Activity {
         calp.topMargin = dp(14);
         circletCard.addView(circletActions, calp);
 
-        // Translate card
-        LinearLayout transCard = card();
-        pageContainer.addView(transCard, lp(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 0, dp(14), 0, 0));
-        transCard.addView(sectionTitle("DỊCH MÀN HÌNH"));
-
-        transPill = pill("Chưa bật");
-        transCard.addView(statusRow("Quyền Trợ năng", transPill));
-
-        transCard.addView(divider(), lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(1),
-                0, dp(12), 0, dp(6)));
-
-        tapTranslateSwitch = m3Switch();
-        tapTranslateSwitch.setChecked(prefs.getBoolean(FloatingService.KEY_TAP_TRANSLATE, true));
-        attachSwitchListener();
-        transCard.addView(switchRow("Dịch ngay khi chạm nút nổi",
-                "Tắt: chạm nút nổi chỉ mở Circle to Search", tapTranslateSwitch));
-
-        transBtn = makeButton("Dịch màn hình ngay", BTN_TONAL);
-        transBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                onTranslate();
-            }
-        });
-        transCard.addView(transBtn, lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(50),
-                0, dp(12), 0, 0));
-
-        TextView hint = label("Mở ☰ để xem hướng dẫn, quyền riêng tư và thông tin ứng dụng", 12, cOnSurfaceVariant, false);
+        TextView hint = label("Mở ☰ để xem hướng dẫn, quyền riêng tư và về ứng dụng", 12, cOnSurfaceVariant, false);
         hint.setGravity(Gravity.CENTER);
-        hint.setPadding(0, dp(18), 0, 0);
+        hint.setPadding(0, dp(16), 0, 0);
         pageContainer.addView(hint);
     }
 
@@ -1086,7 +1139,7 @@ public class MainActivity extends Activity {
                 launchCirclet();
             }
         });
-        circletActions.addView(open, lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(50), 0, 0, 0, 0));
+        circletActions.addView(open, lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(48), 0, 0, 0, 0));
 
         if (!google) {
             Button set = makeButton("Đặt Google làm trợ lý", BTN_OUTLINED);
@@ -1096,7 +1149,7 @@ public class MainActivity extends Activity {
                     ScreenTranslator.openAssistantSettings(MainActivity.this);
                 }
             });
-            circletActions.addView(set, lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(46),
+            circletActions.addView(set, lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(44),
                     0, dp(10), 0, 0));
         }
     }
@@ -1156,16 +1209,22 @@ public class MainActivity extends Activity {
 
         boolean tapTranslate = prefs.getBoolean(FloatingService.KEY_TAP_TRANSLATE, true);
         boolean acc = ScreenTranslator.isAccessibilityEnabled(this);
-        if (tapModePill != null) {
+        if (stateSubtitle != null) {
             if (tapTranslate && acc) {
-                tapModePill.setText("Dịch ngay");
-                stylePillPositive(tapModePill);
+                stateSubtitle.setText("Chạm nút để dịch màn hình ngay");
             } else if (tapTranslate) {
-                tapModePill.setText("Dịch ngay · cần Trợ năng");
-                stylePillWarn(tapModePill);
+                stateSubtitle.setText("Chạm nút để mở Circle to Search");
             } else {
-                tapModePill.setText("Mở Circle to Search");
-                stylePillNeutral(tapModePill);
+                stateSubtitle.setText("Chạm nút để mở Circle to Search");
+            }
+        }
+        if (tapModeSubtitle != null) {
+            if (tapTranslate && acc) {
+                tapModeSubtitle.setText("Tự bấm \"Dịch\" trong Circle to Search");
+            } else if (tapTranslate) {
+                tapModeSubtitle.setText("Cần bật quyền Trợ năng để tự bấm \"Dịch\"");
+            } else {
+                tapModeSubtitle.setText("Chỉ mở Circle to Search, không tự bấm \"Dịch\"");
             }
         }
 
