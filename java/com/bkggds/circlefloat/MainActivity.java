@@ -1,6 +1,8 @@
 package com.bkggds.circlefloat;
 
 import android.Manifest;
+import android.animation.ArgbEvaluator;
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -21,18 +23,19 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.animation.AccelerateInterpolator;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.Button;
-import android.widget.CompoundButton;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -49,6 +52,7 @@ public class MainActivity extends Activity {
     private static final String PROJECT_URL = "https://github.com/Bkhangg/circlet-floating-button";
     private static final String RELEASES_URL = PROJECT_URL + "/releases/latest";
     private static final String STATE_PAGE = "current_page";
+    private static final String STATE_HISTORY = "page_history";
 
     // --- Material 3 colour roles (dark tonal scheme, dynamic when available) ---
     private int cSurface, cSurfaceLow, cSurfaceContainer, cSurfaceHigh, cSurfaceHighest;
@@ -64,9 +68,9 @@ public class MainActivity extends Activity {
     private SharedPreferences prefs;
     private TextView permPill, statePill, assistantPill, transPill;
     private TextView stateSubtitle, tapModeSubtitle;
-    private Button toggleBtn, transBtn;
+    private Button transBtn;
     private LinearLayout circletActions;
-    private Switch tapTranslateSwitch;
+    private IosSwitch tapTranslateSwitch, iosToggle;
 
     private FrameLayout rootFrame;
     private View scrim;
@@ -78,6 +82,11 @@ public class MainActivity extends Activity {
     private TextView navOverview, navSettings, navGuide, navPrivacy, navAbout;
     private LinearLayout[] langRows = new LinearLayout[3];
     private TextView[] langPills = new TextView[3];
+    private LinearLayout[] themeRows = new LinearLayout[3];
+    private TextView[] themePills = new TextView[3];
+    private final ArrayList<Integer> pageHistory = new ArrayList<Integer>();
+    private TextView buildFooter;
+    private FrameLayout.LayoutParams footerLp;
     private boolean drawerOpen;
     private int currentPage = 0;
 
@@ -127,7 +136,7 @@ public class MainActivity extends Activity {
         return best;
     }
 
-    private void resolvePalette() {
+    private void resolvePalette(boolean dark) {
         List<int[]> a1 = null, a2 = null, a3 = null, n1 = null;
         if (Build.VERSION.SDK_INT >= 31) {
             a1 = tones("system_accent1_");
@@ -139,27 +148,50 @@ public class MainActivity extends Activity {
                 && a3 != null && a3.size() >= 6 && n1 != null && n1.size() >= 6;
 
         if (dynamic) {
-            cSurface = pick(n1, 0.004f);
-            cSurfaceLow = pick(n1, 0.010f);
-            cSurfaceContainer = pick(n1, 0.018f);
-            cSurfaceHigh = pick(n1, 0.028f);
-            cSurfaceHighest = pick(n1, 0.045f);
-            cOnSurface = pick(n1, 0.82f);
-            cOnSurfaceVariant = pick(n1, 0.58f);
-            cOutline = pick(n1, 0.40f);
-            cOutlineVariant = pick(n1, 0.17f);
+            if (dark) {
+                cSurface = pick(n1, 0.004f);
+                cSurfaceLow = pick(n1, 0.010f);
+                cSurfaceContainer = pick(n1, 0.018f);
+                cSurfaceHigh = pick(n1, 0.028f);
+                cSurfaceHighest = pick(n1, 0.045f);
+                cOnSurface = pick(n1, 0.82f);
+                cOnSurfaceVariant = pick(n1, 0.58f);
+                cOutline = pick(n1, 0.40f);
+                cOutlineVariant = pick(n1, 0.17f);
 
-            cPrimary = pick(a1, 0.58f);
-            cOnPrimary = pick(a1, 0.02f);
-            cPrimaryContainer = pick(a1, 0.12f);
-            cOnPrimaryContainer = pick(a1, 0.80f);
+                cPrimary = pick(a1, 0.58f);
+                cOnPrimary = pick(a1, 0.02f);
+                cPrimaryContainer = pick(a1, 0.12f);
+                cOnPrimaryContainer = pick(a1, 0.80f);
 
-            cSecondaryContainer = pick(a2, 0.11f);
-            cOnSecondaryContainer = pick(a2, 0.78f);
+                cSecondaryContainer = pick(a2, 0.11f);
+                cOnSecondaryContainer = pick(a2, 0.78f);
 
-            cTertiaryContainer = pick(a3, 0.12f);
-            cOnTertiaryContainer = pick(a3, 0.80f);
-        } else {
+                cTertiaryContainer = pick(a3, 0.12f);
+                cOnTertiaryContainer = pick(a3, 0.80f);
+            } else {
+                cSurface = pick(n1, 0.985f);
+                cSurfaceLow = pick(n1, 0.975f);
+                cSurfaceContainer = pick(n1, 0.955f);
+                cSurfaceHigh = pick(n1, 0.930f);
+                cSurfaceHighest = pick(n1, 0.900f);
+                cOnSurface = pick(n1, 0.10f);
+                cOnSurfaceVariant = pick(n1, 0.30f);
+                cOutline = pick(n1, 0.45f);
+                cOutlineVariant = pick(n1, 0.80f);
+
+                cPrimary = pick(a1, 0.35f);
+                cOnPrimary = pick(a1, 0.99f);
+                cPrimaryContainer = pick(a1, 0.90f);
+                cOnPrimaryContainer = pick(a1, 0.20f);
+
+                cSecondaryContainer = pick(a2, 0.90f);
+                cOnSecondaryContainer = pick(a2, 0.20f);
+
+                cTertiaryContainer = pick(a3, 0.90f);
+                cOnTertiaryContainer = pick(a3, 0.20f);
+            }
+        } else if (dark) {
             // Material 3 baseline dark scheme (blue)
             cSurface = 0xFF111318;
             cSurfaceLow = 0xFF171A1F;
@@ -181,6 +213,28 @@ public class MainActivity extends Activity {
 
             cTertiaryContainer = 0xFF004F4F;
             cOnTertiaryContainer = 0xFF9CEFEA;
+        } else {
+            // Material 3 baseline light scheme (purple)
+            cSurface = 0xFFFEF7FF;
+            cSurfaceLow = 0xFFF7F2FA;
+            cSurfaceContainer = 0xFFF3EDF7;
+            cSurfaceHigh = 0xFFECE6F0;
+            cSurfaceHighest = 0xFFE6E0E9;
+            cOnSurface = 0xFF1D1B20;
+            cOnSurfaceVariant = 0xFF49454F;
+            cOutline = 0xFF79747E;
+            cOutlineVariant = 0xFFCAC4D0;
+
+            cPrimary = 0xFF6750A4;
+            cOnPrimary = 0xFFFFFFFF;
+            cPrimaryContainer = 0xFFEADDFF;
+            cOnPrimaryContainer = 0xFF21005D;
+
+            cSecondaryContainer = 0xFFE8DEF8;
+            cOnSecondaryContainer = 0xFF1D192B;
+
+            cTertiaryContainer = 0xFFFFD8E4;
+            cOnTertiaryContainer = 0xFF31111D;
         }
     }
 
@@ -239,27 +293,6 @@ public class MainActivity extends Activity {
         b.setBackground(new RippleDrawable(ColorStateList.valueOf(ripple), bg, null));
         b.setTextColor(textColor);
         return b;
-    }
-
-    private void setButtonStyle(Button b, int style) {
-        int fill, stroke = 0, textColor, ripple;
-        if (style == BTN_FILLED) {
-            fill = cPrimary;
-            textColor = cOnPrimary;
-            ripple = alpha(cOnPrimary, 0.20f);
-        } else if (style == BTN_TONAL) {
-            fill = cSecondaryContainer;
-            textColor = cOnSecondaryContainer;
-            ripple = alpha(cOnSecondaryContainer, 0.20f);
-        } else {
-            fill = Color.TRANSPARENT;
-            stroke = cOutline;
-            textColor = cPrimary;
-            ripple = alpha(cPrimary, 0.18f);
-        }
-        GradientDrawable bg = roundBg(fill, 26f, stroke == 0 ? 0f : 1.2f, stroke);
-        b.setBackground(new RippleDrawable(ColorStateList.valueOf(ripple), bg, null));
-        b.setTextColor(textColor);
     }
 
     private TextView label(CharSequence text, float sizeSp, int color, boolean medium) {
@@ -394,16 +427,98 @@ public class MainActivity extends Activity {
         return col;
     }
 
-    private Switch m3Switch() {
-        Switch sw = new Switch(this);
-        sw.setShowText(false);
-        int[][] states = new int[][]{
-                new int[]{android.R.attr.state_checked},
-                new int[]{}
-        };
-        sw.setThumbTintList(new ColorStateList(states, new int[]{cOnPrimary, cOutline}));
-        sw.setTrackTintList(new ColorStateList(states, new int[]{cPrimary, cSurfaceHighest}));
-        return sw;
+    private interface OnCheckedChangeListener {
+        void onCheckedChanged(IosSwitch sw, boolean isChecked);
+    }
+
+    /** iOS-style switch: green track when on, grey when off, white sliding knob. */
+    private class IosSwitch extends View {
+        private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint knobPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final ArgbEvaluator evaluator = new ArgbEvaluator();
+        private final int colorOn = 0xFF34C759;
+        private final int colorOff;
+        private boolean checked;
+        private float fraction;
+        private ValueAnimator animator;
+        private OnCheckedChangeListener listener;
+
+        IosSwitch() {
+            super(MainActivity.this);
+            colorOff = ThemeHelper.isDark(MainActivity.this) ? 0xFF39393D : 0xFFE9E9EA;
+            setClickable(true);
+            setFocusable(true);
+            setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+            knobPaint.setColor(Color.WHITE);
+            knobPaint.setShadowLayer(dp(1.5f), 0, dp(1), 0x40000000);
+        }
+
+        void setOnCheckedChangeListener(OnCheckedChangeListener l) {
+            listener = l;
+        }
+
+        boolean isChecked() {
+            return checked;
+        }
+
+        void setChecked(boolean value) {
+            setChecked(value, false);
+        }
+
+        void setChecked(boolean value, boolean notify) {
+            if (checked == value) {
+                if (animator == null && fraction != (value ? 1f : 0f)) {
+                    fraction = value ? 1f : 0f;
+                    invalidate();
+                }
+                return;
+            }
+            checked = value;
+            if (animator != null) animator.cancel();
+            animator = ValueAnimator.ofFloat(fraction, value ? 1f : 0f);
+            animator.setDuration(180);
+            animator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+                @Override
+                public void onAnimationUpdate(ValueAnimator a) {
+                    fraction = (Float) a.getAnimatedValue();
+                    invalidate();
+                }
+            });
+            animator.start();
+            if (notify && listener != null) listener.onCheckedChanged(this, value);
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            if (!isEnabled()) return false;
+            if (event.getActionMasked() == MotionEvent.ACTION_UP) {
+                if (event.getX() >= 0 && event.getX() <= getWidth()
+                        && event.getY() >= 0 && event.getY() <= getHeight()) {
+                    setChecked(!checked, true);
+                    performClick();
+                }
+            }
+            return true;
+        }
+
+        @Override
+        public boolean performClick() {
+            super.performClick();
+            return true;
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            float pad = dp(2f);
+            float h = getHeight();
+            float w = getWidth();
+            float radius = (h - pad * 2) / 2f;
+            trackPaint.setColor((Integer) evaluator.evaluate(fraction, colorOff, colorOn));
+            canvas.drawRoundRect(pad, pad, w - pad, h - pad, radius, radius, trackPaint);
+            float knobRadius = radius - dp(1.5f);
+            float cx = pad + radius + fraction * (w - pad * 2 - radius * 2);
+            canvas.drawCircle(cx, h / 2f, knobRadius, knobPaint);
+        }
     }
 
     /** Simple three-line hamburger icon inside a tonal circular icon button. */
@@ -460,7 +575,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
-        resolvePalette();
+        boolean dark = ThemeHelper.isDark(this);
+        resolvePalette(dark);
         prefs = getSharedPreferences(FloatingService.PREFS, MODE_PRIVATE);
 
         // Always draw edge-to-edge and handle the system bar insets ourselves, so the
@@ -471,17 +587,21 @@ public class MainActivity extends Activity {
             try {
                 WindowInsetsController ctrl = w.getInsetsController();
                 if (ctrl != null) {
-                    ctrl.setSystemBarsAppearance(0,
-                            WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+                    int barsMask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                            | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                    ctrl.setSystemBarsAppearance(dark ? 0 : barsMask, barsMask);
                 }
             } catch (Exception ignored) {
             }
         } else {
-            w.getDecorView().setSystemUiVisibility(
-                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+            int flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+            if (!dark) {
+                flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                        | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            }
+            w.getDecorView().setSystemUiVisibility(flags);
         }
         w.setStatusBarColor(Color.TRANSPARENT);
         w.setNavigationBarColor(Color.TRANSPARENT);
@@ -542,6 +662,18 @@ public class MainActivity extends Activity {
         rootFrame.addView(base, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
+        // --- small build credit in the bottom corner ---
+        buildFooter = label(getString(R.string.build_by), 11, alpha(cOnSurfaceVariant, 0.75f), false);
+        buildFooter.setGravity(Gravity.END);
+        buildFooter.setClickable(false);
+        buildFooter.setFocusable(false);
+        footerLp = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM | Gravity.END);
+        footerLp.rightMargin = dp(18);
+        footerLp.bottomMargin = dp(10);
+        rootFrame.addView(buildFooter, footerLp);
+
         // --- scrim + navigation drawer ---
         scrim = new View(this);
         scrim.setBackgroundColor(0x99000000);
@@ -585,6 +717,20 @@ public class MainActivity extends Activity {
         });
 
         setContentView(rootFrame);
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                    new OnBackInvokedCallback() {
+                        @Override
+                        public void onBackInvoked() {
+                            handleBack();
+                        }
+                    });
+        }
+        if (saved != null) {
+            ArrayList<Integer> history = saved.getIntegerArrayList(STATE_HISTORY);
+            if (history != null) pageHistory.addAll(history);
+        }
         int startPage = saved != null ? saved.getInt(STATE_PAGE, 0) : 0;
         selectPage(Math.max(0, Math.min(4, startPage)), false);
         rootFrame.requestApplyInsets();
@@ -594,6 +740,7 @@ public class MainActivity extends Activity {
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putInt(STATE_PAGE, currentPage);
+        outState.putIntegerArrayList(STATE_HISTORY, new ArrayList<Integer>(pageHistory));
     }
 
     /** Place the app bar, page area and drawer clear of the status/navigation bars. */
@@ -602,7 +749,11 @@ public class MainActivity extends Activity {
             topBar.setPadding(dp(12) + left, dp(8) + top, dp(16) + right, dp(8));
         }
         if (scroll != null) {
-            scroll.setPadding(left, dp(4), right, dp(12) + bottom);
+            scroll.setPadding(left, dp(4), right, dp(12) + bottom + dp(22));
+        }
+        if (footerLp != null) {
+            footerLp.rightMargin = dp(18) + right;
+            footerLp.bottomMargin = dp(10) + bottom;
         }
         if (drawer != null) {
             drawer.setPadding(dp(12) + left, dp(24) + top, dp(12) + right, dp(18) + bottom);
@@ -752,6 +903,7 @@ public class MainActivity extends Activity {
 
     private void selectPageAndClose(int page) {
         closeDrawer();
+        if (page != currentPage) pageHistory.add(currentPage);
         selectPage(page, true);
     }
 
@@ -773,11 +925,14 @@ public class MainActivity extends Activity {
 
         permPill = statePill = assistantPill = transPill = null;
         stateSubtitle = tapModeSubtitle = null;
-        toggleBtn = transBtn = null;
+        transBtn = null;
         circletActions = null;
         tapTranslateSwitch = null;
+        iosToggle = null;
         langRows[0] = langRows[1] = langRows[2] = null;
         langPills[0] = langPills[1] = langPills[2] = null;
+        themeRows[0] = themeRows[1] = themeRows[2] = null;
+        themePills[0] = themePills[1] = themePills[2] = null;
 
         pageContainer.removeAllViews();
         if (page == 0) buildOverview();
@@ -813,19 +968,19 @@ public class MainActivity extends Activity {
         headRow.addView(headCol, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        statePill = pill(getString(R.string.overview_state_off));
-        headRow.addView(statePill);
-        floatCard.addView(headRow);
-
-        toggleBtn = makeButton(getString(R.string.btn_turn_on), BTN_FILLED);
-        toggleBtn.setOnClickListener(new View.OnClickListener() {
+        iosToggle = new IosSwitch();
+        iosToggle.setContentDescription(getString(R.string.overview_float_title));
+        iosToggle.setChecked(prefs.getBoolean(FloatingService.KEY_ENABLED, false) && canOverlay());
+        iosToggle.setOnCheckedChangeListener(new OnCheckedChangeListener() {
             @Override
-            public void onClick(View v) {
+            public void onCheckedChanged(IosSwitch sw, boolean isChecked) {
                 onToggle();
             }
         });
-        floatCard.addView(toggleBtn, lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(50),
-                0, dp(16), 0, 0));
+        LinearLayout.LayoutParams swLp = new LinearLayout.LayoutParams(dp(52), dp(32));
+        swLp.leftMargin = dp(12);
+        headRow.addView(iosToggle, swLp);
+        floatCard.addView(headRow);
 
         floatCard.addView(divider(), lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(1),
                 0, dp(16), 0, dp(12)));
@@ -852,10 +1007,12 @@ public class MainActivity extends Activity {
         swRow.addView(swCol, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        tapTranslateSwitch = m3Switch();
+        tapTranslateSwitch = new IosSwitch();
         tapTranslateSwitch.setChecked(prefs.getBoolean(FloatingService.KEY_TAP_TRANSLATE, true));
         attachSwitchListener();
-        swRow.addView(tapTranslateSwitch);
+        LinearLayout.LayoutParams tswLp = new LinearLayout.LayoutParams(dp(52), dp(32));
+        tswLp.leftMargin = dp(8);
+        swRow.addView(tapTranslateSwitch, tswLp);
         tapCard.addView(swRow);
 
         tapCard.addView(divider(), lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(1),
@@ -948,6 +1105,64 @@ public class MainActivity extends Activity {
         note.setLineSpacing(dp(2.5f), 1f);
         note.setPadding(dp(6), dp(14), dp(6), 0);
         pageContainer.addView(note);
+
+        LinearLayout themeCard = card();
+        pageContainer.addView(themeCard, lp(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 0, dp(14), 0, 0));
+        themeCard.addView(sectionTitle(getString(R.string.settings_section_theme)));
+
+        themeCard.addView(makeThemeRow(ThemeHelper.THEME_SYSTEM,
+                getString(R.string.theme_system_title), getString(R.string.theme_system_sub)));
+        themeCard.addView(divider(), lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(1), 0, dp(4), 0, dp(4)));
+        themeCard.addView(makeThemeRow(ThemeHelper.THEME_LIGHT,
+                getString(R.string.theme_light_title), getString(R.string.theme_light_sub)));
+        themeCard.addView(divider(), lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(1), 0, dp(4), 0, dp(4)));
+        themeCard.addView(makeThemeRow(ThemeHelper.THEME_DARK,
+                getString(R.string.theme_dark_title), getString(R.string.theme_dark_sub)));
+
+        TextView themeNote = label(getString(R.string.settings_theme_note), 13, cOnSurfaceVariant, false);
+        themeNote.setLineSpacing(dp(2.5f), 1f);
+        themeNote.setPadding(dp(6), dp(14), dp(6), 0);
+        pageContainer.addView(themeNote);
+    }
+
+    private LinearLayout makeThemeRow(final String theme, String title, String subtitle) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(14), dp(12), dp(14), dp(12));
+
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.addView(label(title, 15.5f, cOnSurface, true));
+        TextView sub = label(subtitle, 12.5f, cOnSurfaceVariant, false);
+        sub.setLineSpacing(dp(1.5f), 1f);
+        sub.setPadding(0, dp(2), dp(10), 0);
+        col.addView(sub);
+        row.addView(col, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView pill = pill(getString(R.string.lang_selected));
+        row.addView(pill);
+
+        row.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                onThemeSelected(theme);
+            }
+        });
+
+        int idx = ThemeHelper.THEME_SYSTEM.equals(theme) ? 0
+                : (ThemeHelper.THEME_LIGHT.equals(theme) ? 1 : 2);
+        themeRows[idx] = row;
+        themePills[idx] = pill;
+        return row;
+    }
+
+    private void onThemeSelected(String theme) {
+        if (theme.equals(ThemeHelper.getTheme(this))) return;
+        ThemeHelper.setTheme(this, theme);
+        recreate();
     }
 
     private void onLanguageSelected(String lang) {
@@ -965,6 +1180,28 @@ public class MainActivity extends Activity {
             TextView pill = langPills[i];
             if (row == null || pill == null) continue;
             boolean selected = langs[i].equals(current);
+            GradientDrawable content = selected ? roundBg(cSecondaryContainer, 20f, 0f, 0) : null;
+            row.setBackground(new RippleDrawable(
+                    ColorStateList.valueOf(alpha(cOnSurface, 0.08f)), content, null));
+            if (selected) {
+                pill.setVisibility(View.VISIBLE);
+                pill.setText(getString(R.string.lang_selected));
+                stylePill(pill, cPrimaryContainer, cOnPrimaryContainer);
+            } else {
+                pill.setVisibility(View.GONE);
+            }
+        }
+        refreshTheme();
+    }
+
+    private void refreshTheme() {
+        String current = ThemeHelper.getTheme(this);
+        String[] themes = {ThemeHelper.THEME_SYSTEM, ThemeHelper.THEME_LIGHT, ThemeHelper.THEME_DARK};
+        for (int i = 0; i < 3; i++) {
+            LinearLayout row = themeRows[i];
+            TextView pill = themePills[i];
+            if (row == null || pill == null) continue;
+            boolean selected = themes[i].equals(current);
             GradientDrawable content = selected ? roundBg(cSecondaryContainer, 20f, 0f, 0) : null;
             row.setBackground(new RippleDrawable(
                     ColorStateList.valueOf(alpha(cOnSurface, 0.08f)), content, null));
@@ -1190,9 +1427,9 @@ public class MainActivity extends Activity {
 
     private void attachSwitchListener() {
         if (tapTranslateSwitch == null) return;
-        tapTranslateSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+        tapTranslateSwitch.setOnCheckedChangeListener(new OnCheckedChangeListener() {
             @Override
-            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+            public void onCheckedChanged(IosSwitch sw, boolean isChecked) {
                 prefs.edit().putBoolean(FloatingService.KEY_TAP_TRANSLATE, isChecked).apply();
                 if (FloatingService.running) {
                     try {
@@ -1256,10 +1493,8 @@ public class MainActivity extends Activity {
             }
         }
         boolean tapTranslate = prefs.getBoolean(FloatingService.KEY_TAP_TRANSLATE, true);
-        if (tapTranslateSwitch != null && tapTranslateSwitch.isChecked() != tapTranslate) {
-            tapTranslateSwitch.setOnCheckedChangeListener(null);
+        if (tapTranslateSwitch != null) {
             tapTranslateSwitch.setChecked(tapTranslate);
-            attachSwitchListener();
         }
     }
 
@@ -1288,14 +1523,8 @@ public class MainActivity extends Activity {
             }
         }
 
-        if (toggleBtn != null) {
-            if (on) {
-                toggleBtn.setText(getString(R.string.btn_turn_off));
-                setButtonStyle(toggleBtn, BTN_TONAL);
-            } else {
-                toggleBtn.setText(getString(R.string.btn_turn_on));
-                setButtonStyle(toggleBtn, BTN_FILLED);
-            }
+        if (iosToggle != null) {
+            iosToggle.setChecked(on);
         }
 
         boolean tapTranslate = prefs.getBoolean(FloatingService.KEY_TAP_TRANSLATE, true);
@@ -1338,16 +1567,25 @@ public class MainActivity extends Activity {
         refresh();
     }
 
-    @Override
-    public void onBackPressed() {
+    private void handleBack() {
         if (drawerOpen) {
             closeDrawer();
+            return;
+        }
+        if (!pageHistory.isEmpty()) {
+            int previous = pageHistory.remove(pageHistory.size() - 1);
+            selectPage(previous, false);
             return;
         }
         if (currentPage != 0) {
             selectPage(0, false);
             return;
         }
-        super.onBackPressed();
+        finish();
+    }
+
+    @Override
+    public void onBackPressed() {
+        handleBack();
     }
 }

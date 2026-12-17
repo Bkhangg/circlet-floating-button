@@ -7,12 +7,12 @@
 <p align="center">
   <a href="../../releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Bkhangg/circlet-floating-button?label=download&style=for-the-badge" /></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue?style=for-the-badge" /></a>
-  <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-3ddc84?style=for-the-badge&logo=android&logoColor=white" />
+  <img alt="Android 8.0–16" src="https://img.shields.io/badge/Android-8.0%20%E2%80%93%2016-3ddc84?style=for-the-badge&logo=android&logoColor=white" />
 </p>
 
 <p align="center">
   <b>A floating button on your screen to open Circle to Search and translate the screen instantly</b><br/>
-  Android 8.0+ · No root · No Internet permission · No data collected
+  Android 8.0 – 16 · No root · No Internet permission · No data collected
 </p>
 
 <p align="center">
@@ -30,25 +30,29 @@ This app **does not need Circlet**: it triggers Google's Circle to Search direct
 - 🔵 **4-colour floating button** always on top of other apps; tap it to translate the screen right away via Circle to Search (with Accessibility enabled) — **no Circlet needed**.
 - ✋ **Drag to move**, drop near the left/right edge to **snap to the edge**; the position is remembered between sessions.
 - 🌐 **In-app language**: English, Tiếng Việt or System default. **System default** follows the phone language and also localizes the launcher app name (`Circlet Floating Button` / `Nút nổi Circlet`) and every screen, toast, notification and Quick Settings tile.
+- 🌗 **Auto / Day / Night appearance**: in Settings choose Auto (follows the phone's day/night mode), Day or Night. Light and dark Material You palettes (dynamic on Android 12+) adapt colours, surfaces and status-bar icons.
+- 🎚️ **iOS-style switches**: the floating button and **Translate right on tap** use animated green/grey iOS-style switches with a sliding white knob.
+- ↩️ **Back goes to the previous page**: pressing Back walks back through the pages you opened before leaving the app (for example Overview → Settings → About → Back → Settings → Back → Overview).
+- ❤️ **Credit footer**: “Build with ❤️ by BKggDs” in the bottom corner of the screen.
 - 📳 **Light vibration** when you tap the button.
 - 🔁 **Restores itself after a restart** if it was on before.
 - 🔔 **Turn off quickly** from the notification, from the button in the app, or from the **Quick Settings tile**.
 - ⚡ **Quick Settings tile "Circlet Floating Button"**: pull down the notification shade → edit tiles → add the tile to toggle the floating button from Quick Settings; the tile lights up while the button is on.
 - 🖊️ **Translate screen now**: tap **Translate screen now** in the app, **long-press** the floating button or choose **Translate screen** in the notification — the app opens Circle to Search and taps the **Translate** chip for you (requires Accessibility permission for the app).
-- 🎨 **Material 3 (Material You) UI**: tonal surfaces, rounded cards, pill buttons, Material switches, a compact app bar and dynamic colours from the wallpaper on Android 12+ (falls back to the Material 3 blue palette).
-- ☰ **Sidebar menu**: the **Overview** page keeps only status and main actions (turn the floating button on/off, open Circle to Search, translate the screen); the guide, permissions & privacy, credits and license live on their own pages in the hamburger menu, along with the **Settings** page for language.
-- 🎚️ **"Translate right on tap" switch**: on = tapping the floating button translates the screen immediately; off = tapping only opens Circle to Search. The choice is remembered and shown right on the card.
+- 🎨 **Material 3 (Material You) UI**: tonal surfaces, rounded cards, pill buttons, iOS-style switches, a compact app bar and dynamic colours from the wallpaper on Android 12+ (light or dark palette; falls back to the Material 3 baseline palette).
+- ☰ **Sidebar menu**: the **Overview** page keeps only status and main actions (turn the floating button on/off, open Circle to Search, translate the screen); the guide, permissions & privacy, credits and license live on their own pages in the hamburger menu, along with the **Settings** page for language and appearance.
+- 🎚️ **"Translate right on tap" switch**: an iOS-style switch; on = tapping the floating button translates the screen immediately, off = tapping only opens Circle to Search. The choice is remembered.
 - 🪶 **Lightweight**: plain Java, no AndroidX/Kotlin, no ads, no analytics, no Internet permission.
 
 ## Requirements
 
-1. **Android 8.0+ (API 26+)**.
+1. **Android 8.0 – 16 (API 26–36)**: installs and runs on Android 8 through Android 16.
 2. **Google app** updated (with Circle to Search) and **Google set as the default assistant** (Settings → Apps → Default assistant → Google). The app shows this status in the **CIRCLE TO SEARCH** card.
 3. **No Circlet, Shizuku or root required.**
 
 ## Download & install
 
-1. Download the latest APK from [**Releases**](../../releases/latest) (`NutNoiCirclet-vX.Y.Z.apk`). The badge at the top always points to the newest release.
+1. Download the latest APK from [**Releases**](../../releases/latest) (`NutNoiCirclet-vX.Y.Z.apk`). The badge at the top always points to the newest release. The APK installs on Android 8 through Android 16 (API 26–36).
 2. Open **Circlet Floating Button / Nút nổi Circlet** → tap **Turn on floating button / Bật nút nổi**.
 3. When Android opens the settings page, allow **Display over other apps / Hiển thị trên ứng dụng khác** (and allow notifications if asked).
 4. Go back to the app — the 4-colour circle appears at the right edge of the screen.
@@ -65,7 +69,7 @@ The **Translate screen** feature uses an accessibility service to tap the **Tran
 
 The service is only active for a few seconds right after you ask to translate: it finds the **Translate** chip in Google's window and taps it. It does not read, store or send screen content (the app has no Internet permission).
 
-## Language
+## Language & appearance
 
 Open **☰ → Settings / Cài đặt → Language / Ngôn ngữ**:
 
@@ -77,6 +81,16 @@ Open **☰ → Settings / Cài đặt → Language / Ngôn ngữ**:
 
 The default strings are English and the Vietnamese translations are in `res/values-vi/`. On Android 13+ the choice is also applied through `LocaleManager` (`android:localeConfig`), so the launcher label follows the selected language where the launcher supports per-app locales.
 
+### Appearance
+
+Open **☰ → Settings / Cài đặt → Appearance / Giao diện**:
+
+| Option | What it does |
+| --- | --- |
+| **Auto / Tự động** | Follows the phone's day/night mode automatically |
+| **Day / Sáng** | Always uses the light Material You palette |
+| **Night / Tối** | Always uses the dark Material You palette |
+
 ## How to use
 
 | Action | Result |
@@ -87,6 +101,8 @@ The default strings are English and the Vietnamese translations are in `res/valu
 | **Press & drag** the button | Moves the button anywhere |
 | Drop near the left/right edge | Snaps to the edge and saves the position |
 | **Translate screen now** (in the app) | Opens Circle to Search and taps **Translate** (needs Accessibility) |
+| Flip the iOS-style switch in the app | Turns the floating button (or "Translate right on tap") on/off |
+| **Back** button / gesture | Returns to the previously opened page, then exits from Overview |
 | **Toggle** from Quick Settings | Pull down the notification shade → tap the **Circlet Floating Button** tile |
 | **Turn off** in the app | Open the app → tap **Turn off floating button** |
 | **Turn off** from the notification | Pull down the notification → tap **Turn off** |
@@ -124,7 +140,9 @@ The default strings are English and the Vietnamese translations are in `res/valu
 - `ScreenTranslator` groups opening Circle to Search and the **Translate screen** flow: if Accessibility is enabled it tells `TranslateService` to wait for the **Translate** chip in Google's window.
 - `TranslateService` (optional accessibility service) scans Google app windows for a few seconds, finds the **Translate / Dịch** chip in Circle to Search and taps it; if not found it shows a hint to tap it yourself.
 - `LocaleHelper` stores the language choice in `SharedPreferences` (`float_prefs`), wraps service contexts and on Android 13+ calls `LocaleManager.setApplicationLocales`, so resources and the app label switch language.
-- `MainActivity` is localized with string resources (`res/values/` English, `res/values-vi/` Vietnamese), keeps the current page across `recreate()` and handles system bar insets.
+- `ThemeHelper` stores the appearance choice (`system` / `light` / `dark`) in `float_prefs`; `MainActivity` resolves a light or dark Material palette (dynamic on Android 12+) and matching status-bar icon appearance.
+- `IosSwitch` (inside `MainActivity`) draws the animated iOS-style switch with a grey/green track and white knob for both the floating button and Translate-on-tap controls.
+- `MainActivity` is localized with string resources (`res/values/` English, `res/values-vi/` Vietnamese), keeps a page history so Back returns to the previously opened page, restores the page and history across `recreate()` and registers an `OnBackInvokedCallback` on Android 13+, and handles system bar insets.
 - The button position is saved in `SharedPreferences` (`float_prefs`).
 - `BootReceiver` restores the button after `BOOT_COMPLETED`.
 
@@ -143,8 +161,9 @@ res/
   drawable/ic_tile_circle.xml       Quick Settings tile icon
   mipmap-anydpi-v26/ic_launcher.xml
 java/com/bkggds/circlefloat/
-  MainActivity.java                 control UI + sidebar (Overview, Settings, Guide, Privacy, About)
+  MainActivity.java                 control UI + sidebar + iOS switches + page history
   LocaleHelper.java                 in-app language (system / vi / en)
+  ThemeHelper.java                  appearance (auto / day / night)
   CircleTileService.java            Quick Settings tile toggle
   FloatingService.java              floating button service (tap, long-press, drag)
   BubbleView.java                   draws the 4-colour floating button
@@ -172,7 +191,7 @@ The script creates a keystore in `keys/` if none exists (releases are signed wit
 
 ## Credits & license
 
-- App source code: [MIT License](LICENSE).
+- App source code: [MIT License](LICENSE). Built with ❤️ by **BKggDs**.
 - **Circlet** — © ankitchanki, GPL-3.0, itself forked from [parallelcc/MiCTS](https://github.com/parallelcc/micts): https://github.com/ankitchanki/CTS. This project is an independent fork/rewrite of the floating-button idea; it contains no Circlet source code and Circlet is not required.
 - [HiddenApiBypass](https://github.com/LSPosed/HiddenApiBypass) — © LSPosed, Apache-2.0 (bundled in `libs/hiddenapibypass.jar`).
 - Circle to Search and Google trademarks belong to Google LLC. This project is not affiliated with Google or the Circlet author.
@@ -190,12 +209,12 @@ The script creates a keystore in `keys/` if none exists (releases are signed wit
 <p align="center">
   <a href="../../releases/latest"><img alt="Bản phát hành mới nhất" src="https://img.shields.io/github/v/release/Bkhangg/circlet-floating-button?label=tải%20về&style=for-the-badge" /></a>
   <a href="LICENSE"><img alt="Giấy phép: MIT" src="https://img.shields.io/badge/giấy%20phép-MIT-blue?style=for-the-badge" /></a>
-  <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-3ddc84?style=for-the-badge&logo=android&logoColor=white" />
+  <img alt="Android 8.0–16" src="https://img.shields.io/badge/Android-8.0%20%E2%80%93%2016-3ddc84?style=for-the-badge&logo=android&logoColor=white" />
 </p>
 
 <p align="center">
   <b>Nút nổi trên màn hình để mở Circle to Search và dịch màn hình ngay</b><br/>
-  Android 8.0+ · Không cần root · Không có quyền Internet · Không thu thập dữ liệu
+  Android 8.0 – 16 · Không cần root · Không có quyền Internet · Không thu thập dữ liệu
 </p>
 
 <p align="center">
@@ -211,25 +230,29 @@ App **độc lập, không cần cài Circlet**: app tự gọi thẳng Circle t
 - 🔵 **Nút nổi 4 màu** luôn trên các ứng dụng khác, chạm là dịch màn hình ngay qua Circle to Search (khi đã bật quyền Trợ năng) — **không cần Circlet**.
 - ✋ **Kéo để di chuyển**, thả gần mép trái/phải để **bám cạnh**; vị trí được ghi nhớ giữa các lần dùng.
 - 🌐 **Đổi ngôn ngữ trong app**: English, Tiếng Việt hoặc Theo hệ thống. **Theo hệ thống** sẽ tự động theo ngôn ngữ của máy, đồng thời đổi cả tên ứng dụng ngoài màn hình chính (`Circlet Floating Button` / `Nút nổi Circlet`) và toàn bộ giao diện, thông báo, toast, ô Quick Settings, nhãn Trợ năng.
+- 🌗 **Giao diện Tự động / Sáng / Tối**: trong Cài đặt chọn Tự động (theo chế độ sáng/tối của máy), Sáng hoặc Tối. Bảng màu Material You sáng/tối (động trên Android 12+) thay đổi màu nền, bề mặt và icon thanh trạng thái cho phù hợp.
+- 🎚️ **Công tắc kiểu iOS**: nút bật/tắt nút nổi và **Dịch ngay khi chạm** dùng công tắc kiểu iOS màu xanh/xám có núm trắng trượt mượt.
+- ↩️ **Bấm Back quay về trang trước đó**: bấm Back sẽ lần lượt quay lại các trang đã mở trước khi thoát app (ví dụ Tổng quan → Cài đặt → Về ứng dụng → Back → Cài đặt → Back → Tổng quan).
+- ❤️ **Dòng ghi công**: “Build with ❤️ by BKggDs” ở góc dưới màn hình.
 - 📳 **Rung nhẹ** khi chạm nút.
 - 🔁 **Tự bật lại sau khi khởi động lại máy** nếu bạn đã bật trước đó.
 - 🔔 **Tắt nhanh** từ thông báo, từ nút trong app hoặc từ **ô Quick Settings**.
 - ⚡ **Ô Quick Settings "Nút nổi Circlet"**: kéo thanh thông báo xuống → **sửa ô** → thêm ô vào bảng để bật/tắt nút nổi ngay từ bảng điều khiển nhanh; trạng thái ô sáng lên khi nút nổi đang bật.
 - 🖊️ **Dịch màn hình ngay**: bấm **Dịch màn hình ngay** trong app, **giữ lâu** nút nổi hoặc chọn **Dịch màn hình** ở thông báo — app mở thẳng Circle to Search rồi tự bấm nút **Dịch** (cần bật quyền Trợ năng cho app).
-- 🎨 **Giao diện Material 3 (Material You)**: nền tông màu (tonal surface), thẻ bo tròn, nút pill, công tắc Material, thanh tiêu đề gọn nhẹ và tự lấy bảng màu động theo hình nền trên Android 12+ (fallback bảng màu xanh Material 3).
-- ☰ **Menu sidebar**: trang **Tổng quan** chỉ còn trạng thái và thao tác chính (bật/tắt nút nổi, mở Circle to Search, dịch màn hình); hướng dẫn sử dụng, quyền & quyền riêng tư, ghi công và giấy phép được gom vào các trang riêng trong menu hamburger, cùng trang **Cài đặt** để chọn ngôn ngữ.
-- 🎚️ **Công tắc "Dịch ngay khi chạm nút nổi"**: bật = chạm nút nổi là dịch màn hình ngay; tắt = chạm nút nổi chỉ mở Circle to Search. Trạng thái được ghi nhớ và hiển thị ngay trong thẻ.
+- 🎨 **Giao diện Material 3 (Material You)**: nền tông màu (tonal surface), thẻ bo tròn, nút pill, công tắc kiểu iOS, thanh tiêu đề gọn nhẹ và tự lấy bảng màu động theo hình nền trên Android 12+ (bảng màu sáng/tối; fallback bảng màu Material 3 cơ bản).
+- ☰ **Menu sidebar**: trang **Tổng quan** chỉ còn trạng thái và thao tác chính (bật/tắt nút nổi, mở Circle to Search, dịch màn hình); hướng dẫn sử dụng, quyền & quyền riêng tư, ghi công và giấy phép được gom vào các trang riêng trong menu hamburger, cùng trang **Cài đặt** để chọn ngôn ngữ và giao diện.
+- 🎚️ **Công tắc "Dịch ngay khi chạm nút nổi"**: kiểu iOS; bật = chạm nút nổi là dịch màn hình ngay, tắt = chạm nút nổi chỉ mở Circle to Search. Trạng thái được ghi nhớ.
 - 🪶 **Nhẹ**: plain Java, không AndroidX/Kotlin, không quảng cáo, không analytics, không quyền Internet.
 
 ## Yêu cầu
 
-1. **Android 8.0+ (API 26+)**.
+1. **Android 8.0 – 16 (API 26–36)**: cài và chạy được từ Android 8 đến Android 16.
 2. **Google app** đã cập nhật (có Circle to Search) và **Google là trợ lý mặc định** của máy (Cài đặt → Ứng dụng → Trợ lý mặc định → Google). App hiển thị trạng thái này ngay trong thẻ **CIRCLE TO SEARCH**.
 3. **Không cần cài Circlet, không cần Shizuku hay root.**
 
 ## Tải về & cài đặt
 
-1. Tải APK mới nhất tại [**Releases**](../../releases/latest) (file `NutNoiCirclet-vX.Y.Z.apk`). Badge ở đầu trang luôn trỏ tới bản phát hành mới nhất.
+1. Tải APK mới nhất tại [**Releases**](../../releases/latest) (file `NutNoiCirclet-vX.Y.Z.apk`). Badge ở đầu trang luôn trỏ tới bản phát hành mới nhất. Có thể cài từ Android 8–16 (API 26–36).
 2. Mở app **Nút nổi Circlet / Circlet Floating Button** → bấm **Bật nút nổi**.
 3. Khi Android mở trang cài đặt, bật **Hiển thị trên ứng dụng khác** (nếu được hỏi quyền thông báo thì cho phép).
 4. Quay lại app — nút tròn 4 màu sẽ xuất hiện ở mép phải màn hình.
@@ -246,7 +269,7 @@ Tính năng **Dịch màn hình** cần một accessibility service của app đ
 
 App chỉ dùng quyền này khi bạn bấm dịch: tìm nút **Dịch** trong cửa sổ của Google rồi bấm vào đó, không đọc, không lưu và không gửi nội dung màn hình đi đâu (app không có quyền Internet).
 
-## Ngôn ngữ
+## Ngôn ngữ & giao diện
 
 Mở **☰ → Cài đặt → Ngôn ngữ**:
 
@@ -258,6 +281,16 @@ Mở **☰ → Cài đặt → Ngôn ngữ**:
 
 Chuỗi mặc định là tiếng Anh (`res/values/strings.xml`), bản dịch tiếng Việt nằm ở `res/values-vi/strings.xml`. Trên Android 13+, lựa chọn còn được áp dụng qua `LocaleManager` (`android:localeConfig`) để tên ứng dụng ngoài màn hình chính đổi theo ngôn ngữ đã chọn khi launcher hỗ trợ.
 
+### Giao diện
+
+Mở **☰ → Cài đặt → Giao diện**:
+
+| Lựa chọn | Tác dụng |
+| --- | --- |
+| **Tự động** | Tự động theo chế độ sáng/tối của máy |
+| **Sáng** | Luôn dùng bảng màu Material You sáng |
+| **Tối** | Luôn dùng bảng màu Material You tối |
+
 ## Hướng dẫn sử dụng
 
 | Thao tác | Kết quả |
@@ -268,6 +301,8 @@ Chuỗi mặc định là tiếng Anh (`res/values/strings.xml`), bản dịch t
 | **Giữ & kéo** nút | Di chuyển nút đến bất kỳ đâu |
 | **Thả gần mép trái/phải** | Nút bám cạnh trái/phải, lưu vị trí |
 | **Dịch màn hình ngay** (trong app) | Mở Circle to Search và tự bấm nút **Dịch** (cần quyền Trợ năng) |
+| Gạt công tắc kiểu iOS trong app | Bật/tắt nút nổi (hoặc "Dịch ngay khi chạm") |
+| Nút/gesture **Back** | Quay về trang đã mở trước đó, bấm tiếp ở Tổng quan để thoát |
 | **Bật/tắt** từ Quick Settings | Kéo thanh thông báo → bấm ô **Nút nổi Circlet** |
 | **Tắt** trong app | Mở app → bấm **Tắt nút nổi** |
 | **Tắt** từ thông báo | Kéo thông báo → bấm **Tắt nút nổi** |
@@ -305,7 +340,9 @@ Chuỗi mặc định là tiếng Anh (`res/values/strings.xml`), bản dịch t
 - `ScreenTranslator` gom phần mở Circle to Search và luồng **Dịch màn hình**: nếu quyền Trợ năng đã bật, nó báo `TranslateService` chờ nút **Dịch** trong cửa sổ Google.
 - `TranslateService` (accessibility service tùy chọn) quét các cửa sổ của Google app trong vài giây, tìm nút có nhãn **Dịch / Translate** trong Circle to Search rồi bấm; nếu không thấy sẽ báo để bạn tự bấm.
 - `LocaleHelper` lưu lựa chọn ngôn ngữ trong `SharedPreferences` (`float_prefs`), bọc context của các service và trên Android 13+ gọi `LocaleManager.setApplicationLocales` để tài nguyên và tên ứng dụng đổi ngôn ngữ theo.
-- `MainActivity` dùng chuỗi tài nguyên (`res/values/` tiếng Anh, `res/values-vi/` tiếng Việt), giữ nguyên trang đang mở khi `recreate()` và tự xử lý inset thanh hệ thống.
+- `ThemeHelper` lưu lựa chọn giao diện (`system` / `light` / `dark`) trong `float_prefs`; `MainActivity` chọn bảng màu Material sáng hoặc tối (động trên Android 12+) và màu icon thanh trạng thái tương ứng.
+- `IosSwitch` (trong `MainActivity`) vẽ công tắc kiểu iOS có hiệu ứng trượt cho cả nút nổi và Dịch ngay khi chạm.
+- `MainActivity` dùng chuỗi tài nguyên (`res/values/` tiếng Anh, `res/values-vi/` tiếng Việt), lưu lịch sử trang để nút Back quay về trang trước, giữ trang và lịch sử khi `recreate()`, đăng ký `OnBackInvokedCallback` trên Android 13+ và tự xử lý inset thanh hệ thống.
 - Vị trí nút được lưu trong `SharedPreferences` (`float_prefs`).
 - `BootReceiver` khôi phục nút sau `BOOT_COMPLETED`.
 
@@ -324,8 +361,9 @@ res/
   drawable/ic_tile_circle.xml       biểu tượng ô Quick Settings
   mipmap-anydpi-v26/ic_launcher.xml
 java/com/bkggds/circlefloat/
-  MainActivity.java                 giao diện điều khiển + menu sidebar (Tổng quan, Cài đặt, Hướng dẫn, Quyền riêng tư, Về ứng dụng)
+  MainActivity.java                 giao diện điều khiển + menu sidebar + công tắc iOS + lịch sử trang
   LocaleHelper.java                 ngôn ngữ trong app (hệ thống / vi / en)
+  ThemeHelper.java                  giao diện (tự động / sáng / tối)
   CircleTileService.java            ô Quick Settings bật/tắt nút nổi
   FloatingService.java              service nút nổi (chạm, giữ lâu, kéo)
   BubbleView.java                   vẽ nút nổi 4 màu
@@ -353,7 +391,7 @@ Script sẽ tự tạo keystore ở `keys/` nếu chưa có (các bản phát h�
 
 ## Giấy phép và ghi công
 
-- Mã nguồn app này: [MIT License](LICENSE).
+- Mã nguồn app này: [MIT License](LICENSE). Build with ❤️ by **BKggDs**.
 - **Circlet** — © ankitchanki, giấy phép GPL-3.0, forked từ [parallelcc/MiCTS](https://github.com/parallelcc/micts): https://github.com/ankitchanki/CTS. Đây là bản fork/viết lại độc lập dựa trên ý tưởng nút nổi; không chứa mã nguồn Circlet và không cần cài Circlet.
 - [HiddenApiBypass](https://github.com/LSPosed/HiddenApiBypass) — © LSPosed, Apache-2.0 (đi kèm trong `libs/hiddenapibypass.jar`).
 - Circle to Search và các nhãn hiệu Google thuộc về Google LLC. Dự án không liên kết với Google hay tác giả Circlet.

@@ -115,4 +115,13 @@
     <string name="toast_translating">Translating the screen…</string>
     <string name="toast_translate_not_found">Could not find the \"Translate\" button. Tap \"Translate\" in Circle to Search.</string>
     <string name="toast_open_acc_manual">Open Settings → Accessibility → Circlet Floating Button</string>
+    <string name="build_by">Build with ❤️ by BKggDs</string>
+    <string name="settings_section_theme">APPEARANCE</string>
+    <string name="theme_system_title">Auto</string>
+    <string name="theme_system_sub">Follow the phone\'s day/night mode</string>
+    <string name="theme_light_title">Day</string>
+    <string name="theme_light_sub">Always use the light theme</string>
+    <string name="theme_dark_title">Night</string>
+    <string name="theme_dark_sub">Always use the dark theme</string>
+    <string name="settings_theme_note">Auto follows the phone\'s day/night mode. Day and Night keep the chosen look everywhere in the app.</string>
 </resources>

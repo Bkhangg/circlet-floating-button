@@ -115,4 +115,13 @@
     <string name="toast_translating">Đang dịch màn hình…</string>
     <string name="toast_translate_not_found">Không thấy nút \"Dịch\". Hãy bấm \"Dịch\" trong Circle to Search.</string>
     <string name="toast_open_acc_manual">Mở Cài đặt → Trợ năng → Nút nổi Circlet</string>
+    <string name="build_by">Build with ❤️ by BKggDs</string>
+    <string name="settings_section_theme">GIAO DIỆN</string>
+    <string name="theme_system_title">Tự động</string>
+    <string name="theme_system_sub">Theo chế độ sáng/tối của máy</string>
+    <string name="theme_light_title">Sáng</string>
+    <string name="theme_light_sub">Luôn dùng giao diện sáng</string>
+    <string name="theme_dark_title">Tối</string>
+    <string name="theme_dark_sub">Luôn dùng giao diện tối</string>
+    <string name="settings_theme_note">Tự động theo chế độ sáng/tối của máy. Sáng và Tối sẽ giữ nguyên giao diện đã chọn trong toàn bộ app.</string>
 </resources>
