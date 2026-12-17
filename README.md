@@ -21,9 +21,11 @@ App **độc lập, không cần cài Circlet**: app tự gọi thẳng Circle t
 - ✋ **Kéo để di chuyển**, thả gần mép trái/phải để **bám cạnh**; vị trí được ghi nhớ giữa các lần dùng.
 - 📳 **Rung nhẹ** khi chạm nút.
 - 🔁 **Tự bật lại sau khi khởi động lại máy** nếu bạn đã bật trước đó.
-- 🔔 **Tắt nhanh** từ thông báo hoặc từ nút trong app.
+- 🔔 **Tắt nhanh** từ thông báo, từ nút trong app hoặc từ **ô Quick Settings**.
+- ⚡ **Ô Quick Settings "Nút nổi Circlet"**: kéo thanh thông báo xuống → **sửa ô** → kéo ô **Nút nổi Circlet** vào bảng để bật/tắt nút nổi ngay từ bảng điều khiển nhanh; trạng thái ô sáng lên khi nút nổi đang bật.
 - 🌐 **Dịch màn hình ngay**: bấm **Dịch màn hình ngay** trong app, **giữ lâu** nút nổi hoặc chọn **Dịch màn hình** ở thông báo — app mở thẳng Circle to Search rồi tự bấm nút **Dịch** (cần bật quyền Trợ năng cho app).
-- 🎨 **Giao diện Material 3 (Material You)**: nền tông màu (tonal surface), thẻ bo tròn 28dp, nút pill, công tắc Material và tự lấy bảng màu động theo hình nền trên Android 12+ (fallback bảng màu xanh Material 3).
+- 🎨 **Giao diện Material 3 (Material You)**: nền tông màu (tonal surface), thẻ bo tròn, nút pill, công tắc Material, thanh tiêu đề gọn nhẹ và tự lấy bảng màu động theo hình nền trên Android 12+ (fallback bảng màu xanh Material 3).
+- ☰ **Menu sidebar**: trang **Tổng quan** chỉ còn trạng thái và thao tác chính (bật/tắt nút nổi, mở Circle to Search, dịch màn hình); hướng dẫn sử dụng, quyền & quyền riêng tư, ghi công và giấy phép được gom vào các trang riêng trong menu hamburger.
 - 🎚️ **Công tắc "Dịch ngay khi chạm nút nổi"**: bật = chạm nút nổi là dịch màn hình ngay; tắt = chạm nút nổi chỉ mở Circle to Search. Trạng thái được ghi nhớ và hiển thị ngay trong thẻ TRẠNG THÁI.
 - 🪶 **Nhẹ**: plain Java, không AndroidX/Kotlin, không quảng cáo, không analytics, không quyền Internet.
 
@@ -62,6 +64,7 @@ App chỉ dùng quyền này khi bạn bấm dịch: tìm nút **Dịch** trong 
 | **Giữ & kéo** nút | Di chuyển nút đến bất kỳ đâu |
 | **Thả gần mép trái/phải** | Nút bám cạnh trái/phải, lưu vị trí |
 | **Dịch màn hình ngay** (trong app) | Mở Circle to Search và tự bấm nút **Dịch** (cần quyền Trợ năng) |
+| **Bật/tắt** từ Quick Settings | Kéo thanh thông báo → bấm ô **Nút nổi Circlet** |
 | **Tắt** trong app | Mở app → bấm **Tắt nút nổi** |
 | **Tắt** từ thông báo | Kéo thông báo → bấm **Tắt nút nổi** |
 | **Dịch** từ thông báo | Kéo thông báo → bấm **Dịch màn hình** |
@@ -92,6 +95,7 @@ App chỉ dùng quyền này khi bạn bấm dịch: tìm nút **Dịch** trong 
 ## Cách hoạt động
 
 - `FloatingService` là foreground service loại `specialUse`, thêm `BubbleView` vào `WindowManager` với `TYPE_APPLICATION_OVERLAY`.
+- `CircleTileService` là Quick Settings tile (`TileService`): bấm để bật/tắt nút nổi, tự cập nhật trạng thái sau mỗi lần bật/tắt (nếu thiếu quyền hiển thị trên ứng dụng khác thì mở app để cấp quyền).
 - `BubbleView` tự vẽ hình tròn trắng và vòng 4 màu kiểu Google bằng `Canvas`.
 - `CircleSearchTrigger` gọi thẳng `IVoiceInteractionManagerService.showSessionFromSession(null, bundle, 7)` (Android 14+ thêm tham số `"hyperOS_home"`) với `omni.entry_point = 1`, thử lại tối đa 3 lần; nếu vẫn thất bại và máy có Circlet thì mới mở Circlet dự phòng.
 - `ScreenTranslator` gom phần mở Circle to Search và luồng **Dịch màn hình**: nếu quyền Trợ năng đã bật, nó báo `TranslateService` chờ nút **Dịch** trong cửa sổ Google.
@@ -109,9 +113,11 @@ res/
   values/strings.xml                mô tả quyền Trợ năng
   xml/accessibility_service_config.xml
   drawable/ic_launcher_foreground.xml
+  drawable/ic_tile_circle.xml       biểu tượng ô Quick Settings
   mipmap-anydpi-v26/ic_launcher.xml
 java/com/bkggds/circlefloat/
-  MainActivity.java                 giao diện điều khiển
+  MainActivity.java                 giao diện điều khiển + menu sidebar
+  CircleTileService.java            ô Quick Settings bật/tắt nút nổi
   FloatingService.java              service nút nổi (chạm, giữ lâu, kéo)
   BubbleView.java                   vẽ nút nổi 4 màu
   BootReceiver.java                 tự bật sau reboot

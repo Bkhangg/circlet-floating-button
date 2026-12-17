@@ -116,6 +116,7 @@ public class FloatingService extends Service {
         if (ACTION_HIDE.equals(action)) {
             getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_ENABLED, false).apply();
             stopSelf();
+            CircleTileService.refresh(this);
             return START_NOT_STICKY;
         }
         if (ACTION_TRANSLATE.equals(action)) {
@@ -128,6 +129,7 @@ public class FloatingService extends Service {
         startInForeground();
         if (bubble == null) showBubble();
         running = true;
+        CircleTileService.refresh(this);
         return START_STICKY;
     }
 
@@ -299,6 +301,7 @@ public class FloatingService extends Service {
             }
             bubble = null;
         }
+        CircleTileService.refresh(this);
         super.onDestroy();
     }
 

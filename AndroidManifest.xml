@@ -26,6 +26,14 @@
                 android:value="Draggable floating button that translates the screen via Circle to Search in Circlet" />
         </service>
 
+        <service android:name=".CircleTileService" android:exported="true"
+            android:label="Nút nổi Circlet" android:icon="@drawable/ic_tile_circle"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <service android:name=".TranslateService" android:exported="true"
             android:label="Dịch màn hình · Nút nổi Circlet"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
